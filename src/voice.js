@@ -1,10 +1,13 @@
 /**
- * Rosalina-inspired cosmic voice narrator using the browser Web Speech API.
- * - Reads math tasks aloud with natural German (default) or English phrasing.
- * - Celebrates correct answers using a shuffled deck of warm cosmic phrases (never repeating back-to-back).
+ * Rosalina Neural Voice Engine + Cosmic Shimmer Reverb (v0.3.0).
+ * - Uses pre-generated human neural MP3 clips (de-DE-SeraphinaMultilingualNeural / en-US-AvaMultilingualNeural)
+ *   for instant offline celebrations, greetings, and world-clear lines.
+ * - Uses local cached /api/tts endpoint for natural human-spoken math tasks (with prefetching).
+ * - Routes all voice audio through a gentle Web Audio starry reverb + warm vocal EQ inspired by Super Mario Galaxy.
+ * - Falls back cleanly to un-pitched browser speechSynthesis (pitch = 1.0) only if offline & uncached.
  */
 
-const CELEBRATIONS = {
+const FALLBACK_CELEBRATIONS = {
   de: [
     'Wunderbar! Das strahlt wie ein Stern!',
     'Fantastisch gerechnet, kleiner Sternenheld!',
@@ -29,21 +32,6 @@ const CELEBRATIONS = {
   ],
 };
 
-const LEVEL_CLEAR_PHRASES = {
-  de: {
-    '1-1': 'Welt eins eins geschafft! Auf in den geheimnisvollen Untergrund!',
-    '1-2': 'Welt eins zwei gemeistert! Hoch hinauf zu den Wolkenbrücken!',
-    '1-3': 'Welt eins drei geschafft! Jetzt wartet das große Burg-Finale!',
-    '1-4': 'Unglaublich! Du hast alle vier Welten gemeistert, wahrer Sternen-Champion!',
-  },
-  en: {
-    '1-1': 'World one one cleared! Onward into the mysterious underground!',
-    '1-2': 'World one two mastered! Up high to the sky bridges!',
-    '1-3': 'World one three cleared! Now the grand castle finale awaits!',
-    '1-4': 'Incredible! You conquered all four worlds, a true star champion!',
-  },
-};
-
 function shuffleArray(arr) {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -61,7 +49,6 @@ export function mathPromptToSpeech(prompt, lang = 'de') {
   if (!text) return '';
 
   if (lang === 'de') {
-    // Handle common unit conversion patterns cleanly
     text = text
       .replace(/(\d+(?:\.\d+)?)\s*m\s*=\s*\?\s*cm/gi, 'Wie viel Zentimeter sind $1 Meter?')
       .replace(/(\d+(?:\.\d+)?)\s*m\s*=\s*\?\s*mm/gi, 'Wie viel Millimeter sind $1 Meter?')
@@ -126,20 +113,122 @@ export function mathPromptToSpeech(prompt, lang = 'de') {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Generates a dreamy, smooth stereo cosmic hall impulse response for Rosalina's ethereal voice.
+ */
+function createCosmicImpulse(audioCtx, duration = 1.35, decay = 2.8) {
+  const sampleRate = audioCtx.sampleRate;
+  const length = Math.floor(sampleRate * duration);
+  const impulse = audioCtx.createBuffer(2, length, sampleRate);
+
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / length;
+      // Soft pre-delay fade-in (first 18ms) so consonants remain super crisp!
+      const envIn = Math.min(1, i / (sampleRate * 0.018));
+      const envOut = Math.pow(1 - t, decay);
+      const white = Math.random() * 2 - 1;
+      // Gentle low-pass smoothing for warm, velvety starry tail (zero harsh hiss)
+      lp = lp * 0.68 + white * 0.32;
+      data[i] = lp * envIn * envOut * 0.65;
+    }
+  }
+  return impulse;
+}
+
 class RosalinaVoice {
   constructor() {
     this.enabled = true;
-    this.voices = [];
+    this.echoEnabled = true;
+    this.manifest = null;
+    this.manifestPromise = null;
+    this.audioCtx = null;
+    this.voiceInputNode = null;
+    this.dryGain = null;
+    this.wetGain = null;
+    this.activeSource = null;
+    this.playSeq = 0;
+
+    this.bufferCache = new Map();
     this.decks = { de: [], en: [] };
     this.lastPhrase = { de: '', en: '' };
-    this.onSpeechEvent = null; // callback({ text, mode: 'task'|'celebrate'|'clear', duration })
+    this.onSpeechEvent = null;
 
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      const load = () => {
-        this.voices = window.speechSynthesis.getVoices() || [];
-      };
-      load();
-      window.speechSynthesis.onvoiceschanged = load;
+    this._loadManifest();
+  }
+
+  _loadManifest() {
+    if (this.manifestPromise) return this.manifestPromise;
+    this.manifestPromise = fetch('./assets/voice/manifest.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        this.manifest = data;
+        return data;
+      })
+      .catch(() => null);
+    return this.manifestPromise;
+  }
+
+  _ensureAudioGraph() {
+    if (!this.audioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      this.audioCtx = new AudioCtx();
+
+      // Warm silky vocal EQ chain -> splits into Dry + Dreamy Cosmic Reverb Wet
+      const warmLow = this.audioCtx.createBiquadFilter();
+      warmLow.type = 'lowshelf';
+      warmLow.frequency.value = 240;
+      warmLow.gain.value = 2.0;
+
+      const airyHigh = this.audioCtx.createBiquadFilter();
+      airyHigh.type = 'highshelf';
+      airyHigh.frequency.value = 6500;
+      airyHigh.gain.value = 2.2;
+
+      const convolver = this.audioCtx.createConvolver();
+      convolver.buffer = createCosmicImpulse(this.audioCtx, 1.35, 2.7);
+
+      // Gentle reverb damping filter for serene starry warmth
+      const wetFilter = this.audioCtx.createBiquadFilter();
+      wetFilter.type = 'lowpass';
+      wetFilter.frequency.value = 4200;
+
+      this.dryGain = this.audioCtx.createGain();
+      this.wetGain = this.audioCtx.createGain();
+      const masterGain = this.audioCtx.createGain();
+      masterGain.gain.value = 1.05;
+
+      warmLow.connect(airyHigh);
+      airyHigh.connect(this.dryGain);
+      airyHigh.connect(convolver);
+      convolver.connect(wetFilter);
+      wetFilter.connect(this.wetGain);
+
+      this.dryGain.connect(masterGain);
+      this.wetGain.connect(masterGain);
+      masterGain.connect(this.audioCtx.destination);
+
+      this.voiceInputNode = warmLow;
+      this._applyEchoMix();
+    }
+
+    if (this.audioCtx.state === 'suspended') {
+      this.audioCtx.resume().catch(() => {});
+    }
+    return this.audioCtx;
+  }
+
+  _applyEchoMix() {
+    if (!this.dryGain || !this.wetGain) return;
+    if (this.echoEnabled) {
+      this.dryGain.gain.value = 0.88;
+      this.wetGain.gain.value = 0.32;
+    } else {
+      this.dryGain.gain.value = 1.0;
+      this.wetGain.gain.value = 0.0;
     }
   }
 
@@ -152,93 +241,211 @@ class RosalinaVoice {
     return this.enabled;
   }
 
+  setEchoEnabled(enabled) {
+    this.echoEnabled = enabled;
+    this._applyEchoMix();
+  }
+
+  isEchoEnabled() {
+    return this.echoEnabled;
+  }
+
   cancel() {
+    this.playSeq += 1;
+    if (this.activeSource) {
+      try {
+        this.activeSource.stop();
+      } catch (_) {
+        // Ignore already stopped
+      }
+      this.activeSource = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
-      } catch (_) {
-        // Ignore browser cancel errors
+      } catch (_) {}
+    }
+  }
+
+  async _fetchDecodedBuffer(url) {
+    if (this.bufferCache.has(url)) {
+      return this.bufferCache.get(url);
+    }
+    const ctx = this._ensureAudioGraph();
+    if (!ctx) return null;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const arrBuf = await res.arrayBuffer();
+    const audioBuf = await ctx.decodeAudioData(arrBuf);
+    // Keep cache bounded
+    if (this.bufferCache.size > 60) {
+      const oldestKey = this.bufferCache.keys().next().value;
+      this.bufferCache.delete(oldestKey);
+    }
+    this.bufferCache.set(url, audioBuf);
+    return audioBuf;
+  }
+
+  async _playUrlWithCosmicReverb(url, seq) {
+    const ctx = this._ensureAudioGraph();
+    if (!ctx) return false;
+    const buffer = await this._fetchDecodedBuffer(url);
+    if (!buffer || seq !== this.playSeq || !this.enabled) return false;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(this.voiceInputNode);
+    src.onended = () => {
+      if (this.activeSource === src) this.activeSource = null;
+    };
+    this.activeSource = src;
+    src.start(0);
+    return true;
+  }
+
+  _fallbackSpeechSynthesis(spokenText, lang) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(spokenText);
+      const voices = window.speechSynthesis.getVoices() || [];
+      const prefix = lang === 'de' ? 'de' : 'en';
+      const matching = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
+      const preferred = lang === 'de'
+        ? ['petra', 'anna', 'helena', 'google deutsch']
+        : ['zoe', 'ava', 'samantha', 'karen', 'google us english'];
+      let chosen = null;
+      for (const p of preferred) {
+        chosen = matching.find((v) => v.name.toLowerCase().includes(p));
+        if (chosen) break;
       }
-    }
+      if (chosen || matching[0]) utter.voice = chosen || matching[0];
+      utter.lang = lang === 'de' ? 'de-DE' : 'en-US';
+      // Keep natural pitch 1.0 to avoid robotic formant distortion!
+      utter.pitch = 1.0;
+      utter.rate = 0.94;
+      window.speechSynthesis.speak(utter);
+    } catch (_) {}
   }
 
-  _pickRosalinaVoice(lang) {
-    if (!this.voices.length && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      this.voices = window.speechSynthesis.getVoices() || [];
-    }
-    const prefix = lang === 'de' ? 'de' : 'en';
-    const matching = this.voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
-    if (!matching.length) return null;
-
-    // Prefer calm, gentle female voices (macOS / Chrome / Safari) for Rosalina's serene tone
-    const preferredNames = lang === 'de'
-      ? ['anna', 'helena', 'petra', 'sandy', 'shelley', 'marlene', 'katja', 'google deutsch']
-      : ['samantha', 'karen', 'victoria', 'moira', 'tessa', 'serena', 'google us english', 'google uk english female'];
-
-    for (const pref of preferredNames) {
-      const found = matching.find((v) => v.name.toLowerCase().includes(pref));
-      if (found) return found;
-    }
-    return matching[0];
-  }
-
-  _speakRaw(spokenText, displayText, lang, mode = 'task', interrupt = true) {
+  _emitBubble(displayText, mode) {
     if (this.onSpeechEvent) {
       this.onSpeechEvent({
         text: displayText,
         mode,
-        duration: mode === 'task' ? 3.4 : 3.8,
+        duration: mode === 'task' ? 3.8 : 4.2,
       });
-    }
-
-    if (!this.enabled) return;
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-
-    try {
-      if (interrupt) window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(spokenText);
-      const voice = this._pickRosalinaVoice(lang);
-      if (voice) utter.voice = voice;
-      utter.lang = lang === 'de' ? 'de-DE' : 'en-US';
-      // Serene, warm, slightly bright cosmic tone inspired by Rosalina
-      utter.pitch = mode === 'celebrate' ? 1.16 : 1.1;
-      utter.rate = mode === 'task' ? 0.94 : 0.98;
-      utter.volume = 0.95;
-      window.speechSynthesis.speak(utter);
-    } catch (_) {
-      // Gracefully continue if browser blocks speech before user interaction
     }
   }
 
-  readTask(task, lang = 'de') {
-    if (!task) return;
+  _buildTaskSpeechUrl(task, lang) {
     const rawPrompt = task.prompt[lang] || task.prompt.de;
     const spoken = mathPromptToSpeech(rawPrompt, lang);
-    const intro = lang === 'de' ? `Aufgabe: ${spoken}` : `Task: ${spoken}`;
-    this._speakRaw(intro, rawPrompt, lang, 'task', true);
+    const full = lang === 'de' ? `Aufgabe: ${spoken}` : `Task: ${spoken}`;
+    const url = `./api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(full)}`;
+    return { rawPrompt, full, url };
+  }
+
+  prefetchTask(task, lang = 'de') {
+    if (!task || !this.enabled) return;
+    const { url } = this._buildTaskSpeechUrl(task, lang);
+    if (this.bufferCache.has(url)) return;
+    // Warm server cache in background (decode lazily when AudioContext exists)
+    fetch(url).catch(() => {});
+  }
+
+  async greet(lang = 'de') {
+    const key = lang === 'de' ? 'de' : 'en';
+    const manifest = this.manifest || (await this._loadManifest());
+    const entry = manifest && manifest[key] && manifest[key].greet;
+    const text = entry
+      ? entry.text
+      : (key === 'de'
+        ? 'Hallo! Ich bin Rosalina. Lass uns gemeinsam Mathe-Sterne sammeln!'
+        : 'Hello! I am Rosalina. Let us collect math stars together!');
+
+    this._emitBubble(text, 'celebrate');
+    if (!this.enabled) return text;
+
+    this.cancel();
+    const seq = this.playSeq;
+    if (entry && entry.url) {
+      try {
+        await this._playUrlWithCosmicReverb(entry.url, seq);
+        return text;
+      } catch (_) {}
+    }
+    this._fallbackSpeechSynthesis(text, key);
+    return text;
+  }
+
+  async readTask(task, lang = 'de') {
+    if (!task) return;
+    const key = lang === 'de' ? 'de' : 'en';
+    const { rawPrompt, full, url } = this._buildTaskSpeechUrl(task, key);
+    this._emitBubble(rawPrompt, 'task');
+    if (!this.enabled) return;
+
+    this.cancel();
+    const seq = this.playSeq;
+    try {
+      await this._playUrlWithCosmicReverb(url, seq);
+    } catch (_) {
+      if (seq === this.playSeq) {
+        this._fallbackSpeechSynthesis(full, key);
+      }
+    }
   }
 
   celebrate(lang = 'de') {
     const key = lang === 'de' ? 'de' : 'en';
+    const list = (this.manifest && this.manifest[key] && this.manifest[key].celebrations)
+      || FALLBACK_CELEBRATIONS[key].map((text) => ({ text, url: null }));
+
     if (this.decks[key].length === 0) {
-      let fresh = shuffleArray(CELEBRATIONS[key]);
-      if (fresh[0] === this.lastPhrase[key] && fresh.length > 1) {
+      let fresh = shuffleArray(list);
+      if (fresh[0].text === this.lastPhrase[key] && fresh.length > 1) {
         [fresh[0], fresh[1]] = [fresh[1], fresh[0]];
       }
       this.decks[key] = fresh;
     }
-    const phrase = this.decks[key].pop();
-    this.lastPhrase[key] = phrase;
-    this._speakRaw(phrase, phrase, key, 'celebrate', true);
-    return phrase;
+
+    const item = this.decks[key].pop();
+    this.lastPhrase[key] = item.text;
+    this._emitBubble(item.text, 'celebrate');
+
+    if (this.enabled) {
+      this.cancel();
+      const seq = this.playSeq;
+      if (item.url) {
+        this._playUrlWithCosmicReverb(item.url, seq).catch(() => {
+          if (seq === this.playSeq) this._fallbackSpeechSynthesis(item.text, key);
+        });
+      } else {
+        this._fallbackSpeechSynthesis(item.text, key);
+      }
+    }
+    return item.text;
   }
 
   celebrateLevelClear(levelId, lang = 'de') {
     const key = lang === 'de' ? 'de' : 'en';
-    const phrase = (LEVEL_CLEAR_PHRASES[key] && LEVEL_CLEAR_PHRASES[key][levelId])
-      || CELEBRATIONS[key][0];
-    this._speakRaw(phrase, phrase, key, 'clear', true);
-    return phrase;
+    const clearObj = this.manifest && this.manifest[key] && this.manifest[key].clears && this.manifest[key].clears[levelId];
+    const text = clearObj ? clearObj.text : FALLBACK_CELEBRATIONS[key][0];
+    this._emitBubble(text, 'clear');
+
+    if (this.enabled) {
+      this.cancel();
+      const seq = this.playSeq;
+      if (clearObj && clearObj.url) {
+        this._playUrlWithCosmicReverb(clearObj.url, seq).catch(() => {
+          if (seq === this.playSeq) this._fallbackSpeechSynthesis(text, key);
+        });
+      } else {
+        this._fallbackSpeechSynthesis(text, key);
+      }
+    }
+    return text;
   }
 }
 

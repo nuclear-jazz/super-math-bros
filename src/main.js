@@ -22,6 +22,7 @@ const uiChooseTarget = document.getElementById('ui-choose-target');
 const uiChooseDifficulty = document.getElementById('ui-choose-difficulty');
 const uiCampaignNote = document.getElementById('ui-campaign-note');
 const btnStartGame = document.getElementById('btn-start-game');
+const btnTestVoice = document.getElementById('btn-test-voice');
 const uiControlsFooter = document.getElementById('ui-controls-footer');
 
 const hudHearts = document.getElementById('hud-hearts');
@@ -34,6 +35,7 @@ const hudTaskPrompt = document.getElementById('hud-task-prompt');
 const hudDiffLabel = document.getElementById('hud-diff-label');
 const btnHudRead = document.getElementById('btn-hud-read');
 const btnHudVoice = document.getElementById('btn-hud-voice');
+const btnHudEcho = document.getElementById('btn-hud-echo');
 const btnHudLang = document.getElementById('btn-hud-lang');
 const btnHudTouch = document.getElementById('btn-hud-touch');
 const btnHudSound = document.getElementById('btn-hud-sound');
@@ -110,7 +112,7 @@ function renderVictory(summary) {
 function applyTranslations() {
   const s = t(currentLang);
   document.documentElement.lang = currentLang;
-  document.title = `${s.gameTitle} — v0.2.0`;
+  document.title = `${s.gameTitle} — v0.3.0`;
 
   uiTitle.textContent = s.gameTitle;
   uiSubtitle.textContent = s.subtitle;
@@ -118,6 +120,7 @@ function applyTranslations() {
   uiChooseDifficulty.textContent = s.chooseDifficulty;
   uiCampaignNote.textContent = s.campaignNote;
   btnStartGame.textContent = s.startGame;
+  btnTestVoice.textContent = s.testVoiceBtn;
   uiControlsFooter.textContent = s.controlsFooter;
 
   document.querySelectorAll('.topic-btn[data-topic]').forEach((btn) => {
@@ -141,6 +144,8 @@ function applyTranslations() {
   btnHudRead.textContent = s.hud.readBtn;
   btnHudVoice.textContent = rosalinaVoice.isEnabled() ? s.hud.voiceOn : s.hud.voiceOff;
   btnHudVoice.classList.toggle('active', rosalinaVoice.isEnabled());
+  btnHudEcho.textContent = rosalinaVoice.isEchoEnabled() ? s.hud.echoOn : s.hud.echoOff;
+  btnHudEcho.classList.toggle('active', rosalinaVoice.isEchoEnabled());
   btnHudLang.textContent = currentLang === 'de' ? 'DE / EN' : 'EN / DE';
   btnHudTouch.textContent = s.hud.touch;
   btnHudSound.textContent = audio.isMuted() ? s.hud.soundOff : s.hud.soundOn;
@@ -255,6 +260,10 @@ document.querySelectorAll('.diff-btn[data-diff]').forEach((btn) => {
 });
 
 btnStartGame.addEventListener('click', launchFreshAdventure);
+btnTestVoice.addEventListener('click', () => {
+  audio.playStarChime();
+  rosalinaVoice.greet(currentLang);
+});
 
 // Live HUD bindings
 document.querySelectorAll('.diff-pill[data-live-diff]').forEach((pill) => {
@@ -275,6 +284,12 @@ btnHudVoice.addEventListener('click', () => {
   rosalinaVoice.setEnabled(!rosalinaVoice.isEnabled());
   applyTranslations();
   btnHudVoice.blur();
+});
+
+btnHudEcho.addEventListener('click', () => {
+  rosalinaVoice.setEchoEnabled(!rosalinaVoice.isEchoEnabled());
+  applyTranslations();
+  btnHudEcho.blur();
 });
 
 btnHudLang.addEventListener('click', () => {

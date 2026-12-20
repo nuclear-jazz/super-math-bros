@@ -128,7 +128,13 @@ export class MathBrosGame {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     this.rafId = requestAnimationFrame((ts) => this._loop(ts));
 
-    // Have Rosalina read the opening task gently after launch
+    // Have Rosalina read the opening task gently after launch & prefetch Station 2
+    if (this.level.stations[0]) {
+      rosalinaVoice.prefetchTask(this.level.stations[0].task, this.lang);
+    }
+    if (this.level.stations[1]) {
+      rosalinaVoice.prefetchTask(this.level.stations[1].task, this.lang);
+    }
     this.pendingReadTimeout = setTimeout(() => {
       if (this.running && this.activeStationIndex === 0) {
         this._readStationTask(0, true);
@@ -569,6 +575,11 @@ export class MathBrosGame {
 
       const nextIdx = this.level.stations.findIndex((st) => !st.solved);
       this.activeStationIndex = nextIdx === -1 ? STATION_COUNT : nextIdx;
+
+      // Prefetch upcoming task's neural voice while Mario runs over!
+      if (this.activeStationIndex < STATION_COUNT && this.level.stations[this.activeStationIndex]) {
+        rosalinaVoice.prefetchTask(this.level.stations[this.activeStationIndex].task, this.lang);
+      }
 
       if (this.activeStationIndex >= STATION_COUNT) {
         const goalMsg = this.level.goalType === 'axe' ? strings.hud.reachAxe : strings.hud.reachFlag;

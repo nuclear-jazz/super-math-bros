@@ -3,6 +3,15 @@
 All notable changes to **Super Mathe Bros** are documented in this file.
 Every version is tagged in Git (`vX.Y.Z`) and archived as a standalone playable snapshot under `releases/vX.Y.Z/`.
 
+## [0.3.0] - 2026-12-20
+### Added
+- **Human Neural Rosalina Voice + Cosmic Shimmer Reverb (`src/voice.js`, `scripts/server.py`)**:
+  - Replaced robotic browser TTS with warm, human neural voices (**German `de-DE-SeraphinaMultilingualNeural`** & **English `en-US-AvaMultilingualNeural`**).
+  - Pre-generated **28 studio-clear `.mp3` clips** (`assets/voice/clips/`) for instant offline greetings, all 9 mixed German & 9 mixed English celebration phrases, and all 4 world-clear messages.
+  - Added cached local `/api/tts` endpoint in `scripts/server.py` (with background prefetching) so every dynamic math task is spoken in Rosalina's natural human voice and cached on disk.
+  - Added a procedural **Web Audio starry cathedral reverb + warm vocal EQ** chain inspired by *Super Mario Galaxy*, plus a Start Screen **`♪ ROSALINA TESTEN`** preview button and HUD **`ECHO AN / ECHO AUS`** toggle.
+  - Removed robotic pitch distortion on offline fallback (`pitch = 1.0`).
+
 ## [0.2.0] - 2026-12-20
 ### Added
 - **Progressive 4-World Adventure (`1-1` → `1-2` → `1-3` → `1-4`)**: Always starts at `Welt 1-1` and advances seamlessly through `Welt 1-2` (Underground Cavern with blue brick ceiling & cyan pipes), `Welt 1-3` (Sky Bridges over sunset clouds with kid-friendly Star Rescue bounce), and `Welt 1-4` (Castle Finale with torches, bubbling lava bridges, and classic Castle Axe finish), carrying score & coins forward.

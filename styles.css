@@ -215,8 +215,18 @@ body {
 
 .start-cta-wrap {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: 12px;
   margin-top: 2px;
+}
+
+.voice-test-btn {
+  background: #1b6b94;
+  border: 4px solid #78e8fc;
+  font-size: 14px;
+  padding: 14px 20px;
+  color: var(--white);
 }
 
 .campaign-note {
