@@ -25,6 +25,7 @@ import {
   drawCastleAxe,
   drawHero,
   drawYoshiCompanion,
+  drawCloudPlatform,
   drawAnswerCritter,
   drawPowerup,
   drawBowser,
@@ -145,6 +146,7 @@ export class MathBrosGame {
       dustTimer: 0,
       tongueTimer: 0,
       tongueLen: 0,
+      tongueTarget: null,
     };
     this.marioTrail = [{ x: this.player.x, footY: startFootY, facing: 1, onGround: true }];
 
@@ -240,25 +242,30 @@ export class MathBrosGame {
     if (!this.running || this.bonusRoom || this.victoryState || !this.yoshi || this.yoshi.tongueTimer > 0) return;
     this.yoshi.tongueTimer = 0.28;
     this.yoshi.tongueLen = 84;
+    this.yoshi.tongueTarget = null;
     audio.playYoshiTongue();
 
-    // Check if an unsolved critter station has a critter within reach in front of Yoshi/Mario!
+    // Check if an unsolved critter station has a monster on a cloud above/near Mario or Yoshi!
     const st = this.level.stations[this.activeStationIndex];
     if (!st || st.solved || st.mode !== 'critters') return;
 
-    const originX = Math.min(this.yoshi.x, this.player.x);
+    const refX = (this.player.x + this.player.w / 2);
     let bestCritter = null;
-    let bestDist = 148;
+    let bestDist = 140;
     for (const cr of st.critters) {
       if (cr.state === 'defeated' || cr.state === 'wrong') continue;
-      const dist = Math.abs((cr.x + cr.w / 2) - (originX + 46));
+      const dist = Math.abs((cr.x + cr.w / 2) - refX);
       if (dist < bestDist) {
         bestDist = dist;
         bestCritter = cr;
       }
     }
     if (bestCritter) {
-      this.yoshi.tongueLen = Math.max(36, Math.min(130, bestDist));
+      this.yoshi.facing = (bestCritter.x + bestCritter.w / 2) >= this.yoshi.x + 20 ? 1 : -1;
+      this.yoshi.tongueTarget = {
+        x: bestCritter.x + bestCritter.w / 2,
+        y: bestCritter.y + bestCritter.h / 2,
+      };
       this._handleCritterAnswer(st, bestCritter, 'yoshi');
     }
   }
@@ -422,7 +429,10 @@ export class MathBrosGame {
     }
     if (this.yoshi && this.yoshi.tongueTimer > 0) {
       this.yoshi.tongueTimer = Math.max(0, this.yoshi.tongueTimer - dt);
-      if (this.yoshi.tongueTimer === 0) this.yoshi.tongueLen = 0;
+      if (this.yoshi.tongueTimer === 0) {
+        this.yoshi.tongueLen = 0;
+        this.yoshi.tongueTarget = null;
+      }
     }
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -469,7 +479,17 @@ export class MathBrosGame {
     return solids;
   }
 
-  _updatePlayerPhysics(dt, solids, maxWorldW) {
+  _getOneWayClouds() {
+    const clouds = [];
+    for (const st of this.level.stations) {
+      if (st.cloudPlatforms) {
+        for (const cl of st.cloudPlatforms) clouds.push(cl);
+      }
+    }
+    return clouds;
+  }
+
+  _updatePlayerPhysics(dt, solids, maxWorldW, oneWayClouds = []) {
     const p = this.player;
     if (p.hurtTimer > 0) p.hurtTimer = Math.max(0, p.hurtTimer - dt);
     if (p.skidCooldown > 0) p.skidCooldown = Math.max(0, p.skidCooldown - dt);
@@ -534,6 +554,7 @@ export class MathBrosGame {
       }
     }
 
+    const prevBottom = p.y + p.h;
     p.y += p.vy * dt;
     p.onGround = false;
     let bonkedQBlock = null;
@@ -555,6 +576,19 @@ export class MathBrosGame {
           } else {
             audio.playBump();
           }
+        }
+      }
+    }
+
+    // Classic One-Way Floating Cloud landing (jump freely UP through clouds, land cleanly on top!)
+    if (p.vy > 0 && oneWayClouds.length) {
+      for (const cl of oneWayClouds) {
+        const horizOverlap = p.x + p.w > cl.x + 4 && p.x < cl.x + cl.w - 4;
+        if (horizOverlap && prevBottom <= cl.y + 10 && p.y + p.h >= cl.y) {
+          p.y = cl.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+          break;
         }
       }
     }
@@ -642,7 +676,8 @@ export class MathBrosGame {
     }
 
     const solids = this._getSolidRects();
-    const bonkedQBlock = this._updatePlayerPhysics(dt, solids, this.level.worldWidth);
+    const oneWayClouds = this._getOneWayClouds();
+    const bonkedQBlock = this._updatePlayerPhysics(dt, solids, this.level.worldWidth, oneWayClouds);
     if (bonkedQBlock) {
       this._handleQuestionBlockHit(bonkedQBlock.station, bonkedQBlock.block);
     }
@@ -665,12 +700,11 @@ export class MathBrosGame {
       for (const cr of st.critters) {
         if (cr.state === 'defeated') continue;
 
-        // Dynamic surprise: pop HUGE GOOFY EYES when Mario jumps right overhead!
-        const marioOverhead = !p.onGround
-          && Math.abs((p.x + p.w / 2) - (cr.x + cr.w / 2)) < 64
-          && p.y + p.h < cr.y + 8;
+        // Dynamic surprise: pop HUGE GOOFY EYES when Mario jumps up toward or overhead of this cloud!
+        const marioJumpingNear = !p.onGround
+          && Math.abs((p.x + p.w / 2) - (cr.x + cr.w / 2)) < 68;
 
-        if (marioOverhead && cr.state === 'idle') {
+        if (marioJumpingNear && cr.state === 'idle') {
           cr.emote = 'huge_eyes';
           cr.emoteTimer = 0.45;
           cr.hopY = 0;
@@ -703,16 +737,10 @@ export class MathBrosGame {
         }
 
         if (this._overlaps(p, cr) && cr.state !== 'wrong') {
-          // Generous kid-friendly stomp window on standing monsters!
-          const isStomp = p.vy >= -10 && (p.y + p.h - cr.y) < 24;
-          if (isStomp) {
+          // While rising UP through a one-way cloud (vy < 0), let Mario pass cleanly up above the monster!
+          if (p.vy >= 0) {
             p.vy = -420;
             this._handleCritterAnswer(st, cr, 'stomp');
-          } else if (p.hurtTimer <= 0) {
-            p.vx = p.x < cr.x ? -180 : 180;
-            p.vy = -210;
-            p.hurtTimer = 0.5;
-            audio.playBump();
           }
         }
       }
@@ -1161,13 +1189,31 @@ export class MathBrosGame {
     const yoshiPal = getYoshiPalette();
 
     if (this.yoshi) {
-      // Yoshi tongue if currently flicking!
+      // Yoshi pink tongue (supports straight OR angled upward catch onto cloud platforms!)
       if (this.yoshi.tongueLen > 0) {
         const mx = Math.round(this.yoshi.x + (this.yoshi.facing > 0 ? 32 : 8));
         const my = Math.round(this.yoshi.footY - 22);
-        const dir = this.yoshi.facing;
-        ctx.fillStyle = '#f86c98';
-        ctx.fillRect(dir > 0 ? mx : mx - this.yoshi.tongueLen, my, this.yoshi.tongueLen, 6);
+        if (this.yoshi.tongueTarget) {
+          ctx.save();
+          ctx.strokeStyle = '#141420';
+          ctx.lineWidth = 10;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(this.yoshi.tongueTarget.x, this.yoshi.tongueTarget.y);
+          ctx.stroke();
+          ctx.strokeStyle = '#f86c98';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(this.yoshi.tongueTarget.x, this.yoshi.tongueTarget.y);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          const dir = this.yoshi.facing;
+          ctx.fillStyle = '#f86c98';
+          ctx.fillRect(dir > 0 ? mx : mx - this.yoshi.tongueLen, my, this.yoshi.tongueLen, 6);
+        }
       }
       drawYoshiCompanion(
         ctx,
@@ -1303,6 +1349,11 @@ export class MathBrosGame {
       ctx.fillStyle = st.solved ? '#78ff98' : st.isBossStation ? '#ff5838' : '#fcd844';
       ctx.fillText(`${st.index + 1}/${STATION_COUNT}`, signX + 17, st.floorY - 42);
 
+      if (st.cloudPlatforms) {
+        for (const cl of st.cloudPlatforms) {
+          drawCloudPlatform(ctx, cl.x, cl.y, cl.w, cl.h, theme);
+        }
+      }
       for (const blk of st.blocks) {
         drawQuestionBlock(ctx, blk.x, Math.round(blk.y + blk.bumpY), this.animTime, blk.state, blk.choice);
       }

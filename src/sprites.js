@@ -1036,6 +1036,36 @@ const CRITTER_KOOPA_HUGE_EYES = [
   '..OOO....OOO....',
 ];
 
+export function drawCloudPlatform(ctx, x, y, w = 72, h = 18, theme = 'overworld') {
+  let body = '#fcfcfc';
+  let shade = '#b8e4fc';
+  let border = '#141420';
+  if (theme === 'underground') {
+    body = '#b8f0ff';
+    shade = '#4ca4cc';
+  } else if (theme === 'castle') {
+    body = '#ffe8c8';
+    shade = '#d88858';
+  }
+
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  // Crisp 8-bit rounded cloud outline
+  ctx.fillStyle = border;
+  ctx.fillRect(rx + 4, ry, w - 8, h);
+  ctx.fillRect(rx, ry + 4, w, h - 6);
+  // Fluffy bright body
+  ctx.fillStyle = body;
+  ctx.fillRect(rx + 6, ry + 2, w - 12, h - 4);
+  ctx.fillRect(rx + 2, ry + 5, w - 4, h - 9);
+  // Soft underside cloud shade
+  ctx.fillStyle = shade;
+  ctx.fillRect(rx + 6, ry + h - 6, w - 12, 4);
+  // Cute pixel puff accents
+  ctx.fillRect(rx + 14, ry + 7, 4, 3);
+  ctx.fillRect(rx + w - 18, ry + 7, 4, 3);
+}
+
 export function drawAnswerCritter(ctx, x, y, kind = 'goomba', facing = -1, animTime = 0, state = 'idle', label = '', emote = 'normal', hopY = 0) {
   if (state === 'defeated') return;
   const isKoopa = kind === 'koopa';

@@ -90,15 +90,28 @@ export function buildWorldLevel(topic, difficulty, levelId = '1-1') {
           bumpVel: 0,
         }));
 
+    const cloudPlatforms = isCritterStation
+      ? task.choices.map((_, idx) => {
+          const laneCenter = stationCenterX + (idx - 1) * spacing;
+          return {
+            x: laneCenter - 36,
+            y: floorY - 76,
+            w: 72,
+            h: 18,
+          };
+        })
+      : [];
+
     const critters = isCritterStation
       ? task.choices.map((choice, idx) => {
           const laneCenter = stationCenterX + (idx - 1) * spacing;
           const kind = (i + idx) % 2 === 0 ? 'goomba' : 'koopa';
           const h = kind === 'koopa' ? 22 : 24;
+          const cloudY = floorY - 76;
           return {
             kind,
             x: laneCenter - 16,
-            y: floorY - h,
+            y: cloudY - h,
             w: 32,
             h,
             facing: -1,
@@ -127,6 +140,7 @@ export function buildWorldLevel(topic, difficulty, levelId = '1-1') {
       solved: false,
       wrongAttempts: 0,
       blocks,
+      cloudPlatforms,
       critters,
     });
 

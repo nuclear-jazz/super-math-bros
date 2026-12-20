@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Super Mathe Bros — v0.8.0</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- START SCREEN -->
+    <section id="start-screen" class="screen active">
+      <canvas id="start-scene-canvas" width="1088" height="660" aria-hidden="true"></canvas>
+
+      <div class="start-top-bar">
+        <div class="start-left-badges">
+          <span class="version-badge" id="start-version">v0.8.0</span>
+          <span class="coin-bank-badge" id="start-coin-bank">🪙 20</span>
+        </div>
+        <div class="world-stars-strip" id="world-stars-strip" aria-label="World Star Ratings"></div>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="de">DE</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+
+      <header class="title-plaque">
+        <h1 id="ui-title">SUPER MATHE BROS</h1>
+        <p id="ui-subtitle">MATHE-ABENTEURER</p>
+      </header>
+
+      <main class="start-panel">
+        <div class="panel-section">
+          <h2 id="ui-choose-target">ÜBUNGSZIEL WÄHLEN:</h2>
+          <div class="topic-grid topic-grid-9" id="topic-grid">
+            <button class="pixel-btn topic-btn" data-topic="add">+ Plus</button>
+            <button class="pixel-btn topic-btn" data-topic="sub">- Minus</button>
+            <button class="pixel-btn topic-btn" data-topic="mul">× Mal</button>
+            <button class="pixel-btn topic-btn" data-topic="div">: Geteilt</button>
+            <button class="pixel-btn topic-btn" data-topic="units">cm Längen</button>
+            <button class="pixel-btn topic-btn" data-topic="fractions">1/2 Brüche</button>
+            <button class="pixel-btn topic-btn" data-topic="decimals">2.25 Dezimal</button>
+            <button class="pixel-btn topic-btn selected" data-topic="mixed">★ Gemischt</button>
+            <button class="pixel-btn topic-btn custom-topic-btn" data-topic="custom">✎ Eigene</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2 id="ui-choose-difficulty">SCHWIERIGKEIT (AUCH IM SPIEL ÄNDERBAR):</h2>
+          <div class="diff-row" id="start-diff-row">
+            <button class="pixel-btn diff-btn easy" data-diff="easy">LEICHT</button>
+            <button class="pixel-btn diff-btn medium selected" data-diff="medium">▶ MITTEL</button>
+            <button class="pixel-btn diff-btn hard" data-diff="hard">SCHWER</button>
+          </div>
+        </div>
+
+        <p class="campaign-note" id="ui-campaign-note">
+          ABENTEUER: WELT 1-1 → 1-2 → 1-3 → 1-4 (BOWSER-BOSS) • MUSIK & ROSALINA
+        </p>
+
+        <div class="start-cta-wrap">
+          <button id="btn-start-game" class="pixel-btn cta-btn">▶ SPIEL STARTEN (WELT 1-1)</button>
+          <button id="btn-open-shop" class="pixel-btn shop-btn">🪙 MÜNZ-SHOP</button>
+          <button id="btn-open-editor" class="pixel-btn editor-btn">✎ AUFGABEN</button>
+          <button id="btn-test-voice" class="pixel-btn voice-test-btn">♪ ROSALINA</button>
+        </div>
+      </main>
+
+      <footer class="controls-footer" id="ui-controls-footer">
+        PFEILE/WASD: LAUFEN & ↓ RÖHRE • SPACE: SPRINGEN • E: YOSHI • R: VORLESEN
+      </footer>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="game-screen" class="screen">
+      <div class="game-shell">
+        <header class="hud-bar">
+          <div class="hud-left">
+            <div class="hud-stats-top">
+              <span class="hearts" id="hud-hearts" aria-label="Hearts">♥♥♥</span>
+              <span class="coins">🪙 <span id="hud-coins">0</span></span>
+              <span class="score" id="hud-score">00000</span>
+              <span class="streak-pill hidden" id="hud-streak">🔥 ×3</span>
+            </div>
+            <div class="hud-stats-sub">
+              <span id="hud-world">WELT 1-1</span>
+              <span id="hud-station">STATION 1/8</span>
+            </div>
+          </div>
+
+          <div class="hud-task-box">
+            <div class="hud-task-label" id="hud-task-label">AUFGABE (GEMISCHT):</div>
+            <div class="hud-task-prompt" id="hud-task-prompt">1 m = ? cm</div>
+          </div>
+
+          <div class="hud-right">
+            <div class="live-diff-row" role="group" aria-label="Live Difficulty">
+              <span class="live-diff-caption" id="hud-diff-label">STUFE:</span>
+              <button class="hud-pill diff-pill easy" data-live-diff="easy">LEICHT</button>
+              <button class="hud-pill diff-pill medium active" data-live-diff="medium">MITTEL</button>
+              <button class="hud-pill diff-pill hard" data-live-diff="hard">SCHWER</button>
+            </div>
+            <div class="hud-tools-row">
+              <button class="hud-tool-btn yoshi-action-btn" id="btn-hud-yoshi">👅 YOSHI</button>
+              <button class="hud-tool-btn voice-read-btn" id="btn-hud-read">♪ VORLESEN</button>
+              <button class="hud-tool-btn active" id="btn-hud-voice">STIMME AN</button>
+              <button class="hud-tool-btn active" id="btn-hud-echo">ECHO AN</button>
+              <button class="hud-tool-btn active" id="btn-hud-music">MUSIK AN</button>
+              <button class="hud-tool-btn" id="btn-hud-lang">DE / EN</button>
+              <button class="hud-tool-btn" id="btn-hud-touch">TOUCH</button>
+              <button class="hud-tool-btn" id="btn-hud-sound">TON AN</button>
+              <button class="hud-tool-btn" id="btn-hud-menu">MENÜ</button>
+              <span class="hud-ver">v0.8.0</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="canvas-stage">
+          <canvas id="game-canvas" width="960" height="540"></canvas>
+
+          <div id="feedback-banner" class="feedback-banner hidden"></div>
+
+          <div id="touch-controls" class="touch-controls hidden">
+            <div class="touch-dpad">
+              <button class="touch-btn" id="touch-left" aria-label="Left">◀</button>
+              <button class="touch-btn" id="touch-down" aria-label="Down">▼</button>
+              <button class="touch-btn" id="touch-right" aria-label="Right">▶</button>
+            </div>
+            <div class="touch-actions">
+              <button class="touch-btn touch-yoshi" id="touch-yoshi">👅</button>
+              <button class="touch-btn touch-jump" id="touch-jump">SPRING</button>
+            </div>
+          </div>
+
+          <div id="victory-overlay" class="victory-overlay hidden">
+            <div class="victory-card">
+              <div class="vic-stars" id="vic-stars">★★★</div>
+              <h2 id="vic-title">WELT 1-1 GESCHAFFT!</h2>
+              <p id="vic-subtitle">FANTASTISCHE MATHE-LEISTUNG!</p>
+              <div class="vic-grid">
+                <div class="vic-stat">
+                  <span id="vic-score-lbl">PUNKTE</span>
+                  <strong id="vic-score-val">0</strong>
+                </div>
+                <div class="vic-stat">
+                  <span id="vic-coins-lbl">MÜNZEN</span>
+                  <strong id="vic-coins-val">0</strong>
+                </div>
+                <div class="vic-stat">
+                  <span id="vic-acc-lbl">GENAUIGKEIT</span>
+                  <strong id="vic-acc-val">100%</strong>
+                </div>
+                <div class="vic-stat">
+                  <span id="vic-solved-lbl">GELÖSTE AUFGABEN</span>
+                  <strong id="vic-solved-val">8</strong>
+                </div>
+              </div>
+              <div class="vic-actions">
+                <button class="pixel-btn cta-btn" id="btn-next-world">▶ WEITER ZU WELT 1-2</button>
+                <button class="pixel-btn cta-btn hidden" id="btn-play-again">▶ NEUES ABENTEUER (WELT 1-1)</button>
+                <button class="pixel-btn topic-btn" id="btn-back-menu">ZUM STARTMENÜ</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COIN SHOP MODAL -->
+    <div id="shop-modal" class="modal-backdrop hidden">
+      <div class="modal-box shop-box">
+        <header class="modal-header">
+          <h2 id="shop-title">🪙 MÜNZ-SHOP</h2>
+          <div class="modal-header-right">
+            <span class="coin-bank-badge" id="shop-coin-bank">🪙 20</span>
+            <button class="pixel-btn close-btn" id="btn-close-shop">◀ ZURÜCK</button>
+          </div>
+        </header>
+        <div id="shop-notice" class="modal-notice hidden"></div>
+        <div class="shop-section">
+          <h3 id="shop-heroes-title">HELDEN-OUTFITS:</h3>
+          <div class="shop-grid" id="shop-heroes-grid"></div>
+        </div>
+        <div class="shop-section">
+          <h3 id="shop-yoshis-title">YOSHI-FARBEN:</h3>
+          <div class="shop-grid" id="shop-yoshis-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CUSTOM TASK EDITOR MODAL (AUFGABEN-EDITOR) -->
+    <div id="editor-modal" class="modal-backdrop hidden">
+      <div class="modal-box editor-box">
+        <header class="modal-header">
+          <h2 id="editor-title">✎ AUFGABEN-EDITOR</h2>
+          <div class="modal-header-right">
+            <button class="pixel-btn close-btn" id="btn-close-editor">◀ ZURÜCK</button>
+          </div>
+        </header>
+        <div class="editor-toolbar">
+          <div class="editor-filters" id="editor-filters">
+            <button class="hud-pill active" data-ed-diff="all">ALLE</button>
+            <button class="hud-pill" data-ed-diff="easy">LEICHT</button>
+            <button class="hud-pill" data-ed-diff="medium">MITTEL</button>
+            <button class="hud-pill" data-ed-diff="hard">SCHWER</button>
+          </div>
+          <div class="editor-io-btns">
+            <input type="file" id="editor-file-input" accept=".json,.csv,.txt" class="hidden" />
+            <button class="hud-tool-btn active" id="btn-ed-import">↑ IMPORT JSON/CSV</button>
+            <button class="hud-tool-btn" id="btn-ed-export-json">↓ EXPORT JSON</button>
+            <button class="hud-tool-btn" id="btn-ed-export-csv">↓ EXPORT CSV</button>
+            <button class="hud-tool-btn" id="btn-ed-reset">BEISPIELE</button>
+          </div>
+        </div>
+        <div id="editor-notice" class="modal-notice hidden"></div>
+        <div class="editor-body">
+          <form id="editor-form" class="editor-form">
+            <h3 id="ed-form-title">+ AUFGABE ERSTELLEN / BEARBEITEN:</h3>
+            <input type="hidden" id="ed-id" />
+            <label>
+              <span id="ed-lbl-prompt">AUFGABE (FRAGE):</span>
+              <input type="text" id="ed-prompt" placeholder="z.B. 2.25 + 1.75 = ?" required />
+            </label>
+            <label>
+              <span id="ed-lbl-answer">RICHTIGE ANTWORT:</span>
+              <input type="text" id="ed-answer" placeholder="z.B. 4" required />
+            </label>
+            <div class="ed-row-2">
+              <label>
+                <span id="ed-lbl-w1">FALSCH 1:</span>
+                <input type="text" id="ed-w1" placeholder="z.B. 3.75" />
+              </label>
+              <label>
+                <span id="ed-lbl-w2">FALSCH 2:</span>
+                <input type="text" id="ed-w2" placeholder="z.B. 4.25" />
+              </label>
+            </div>
+            <label>
+              <span id="ed-lbl-hint">TIPP:</span>
+              <input type="text" id="ed-hint" placeholder="z.B. 0.25 + 0.75 = 1" />
+            </label>
+            <div class="ed-row-2">
+              <label>
+                <span id="ed-lbl-topic">THEMA:</span>
+                <select id="ed-topic">
+                  <option value="add">+ Plus</option>
+                  <option value="sub">- Minus</option>
+                  <option value="mul">× Mal</option>
+                  <option value="div">: Geteilt</option>
+                  <option value="units">cm Längen</option>
+                  <option value="fractions">1/2 Brüche</option>
+                  <option value="decimals">2.25 Dezimal</option>
+                  <option value="mixed">★ Gemischt</option>
+                </select>
+              </label>
+              <label>
+                <span id="ed-lbl-diff">STUFE:</span>
+                <select id="ed-diff">
+                  <option value="easy">LEICHT</option>
+                  <option value="medium" selected>MITTEL</option>
+                  <option value="hard">SCHWER</option>
+                </select>
+              </label>
+            </div>
+            <div class="ed-form-actions">
+              <button type="submit" class="pixel-btn cta-btn" id="btn-ed-save">✓ SPEICHERN</button>
+              <button type="button" class="pixel-btn close-btn hidden" id="btn-ed-cancel">ABBRECHEN</button>
+            </div>
+          </form>
+
+          <div class="editor-list-wrap">
+            <h3 id="ed-list-title">GESPEICHERTE AUFGABEN:</h3>
+            <div class="editor-list" id="editor-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

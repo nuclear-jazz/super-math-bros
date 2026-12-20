@@ -3,6 +3,13 @@
 All notable changes to **Super Mathe Bros** are documented in this file.
 Every version is tagged in Git (`vX.Y.Z`) and archived as a standalone playable snapshot under `releases/vX.Y.Z/`.
 
+## [0.8.0] - 2026-12-20
+### Added
+- **One-Way Floating Cloud Platforms for Answer Monsters (`src/sprites.js`, `src/level.js`, `src/game.js`)**:
+  - Lifted all 3 stationary expressive Answer Monsters onto theme-matched **8-bit One-Way Floating Cloud Platforms** (`76px` above the floor), giving Mario and Yoshi full unobstructed ground clearance to run freely underneath Monster 1 and Monster 2 right up to Monster 3 with zero accidental collisions.
+  - Classic one-way platform physics let Mario jump straight **up through** the chosen cloud and land cleanly on top to stomp the monster (with zero bump/penalty while rising upward).
+  - Upgraded Yoshi's tongue action (`E` / `Shift` / **`👅 YOSHI`**) to angle smoothly diagonally upward so Yoshi can snatch elevated Answer Monsters right off their clouds from below!
+
 ## [0.7.0] - 2026-12-20
 ### Changed
 - **Kid-Friendly Stationary Expressive Answer Monsters (`src/sprites.js`, `src/level.js`, `src/game.js`)**:
