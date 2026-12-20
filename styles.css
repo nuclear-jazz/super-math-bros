@@ -216,7 +216,15 @@ body {
 .start-cta-wrap {
   display: flex;
   justify-content: center;
-  margin-top: 4px;
+  margin-top: 2px;
+}
+
+.campaign-note {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #78e8fc;
+  letter-spacing: 0.6px;
 }
 
 .cta-btn {
@@ -388,6 +396,16 @@ body {
   background: var(--gold);
   color: #101420;
   border-color: var(--white);
+}
+
+.hud-tool-btn.voice-read-btn {
+  background: #1b6b94;
+  border-color: #78e8fc;
+  color: #ffffff;
+}
+
+.hud-tool-btn.voice-read-btn:hover {
+  filter: brightness(1.18);
 }
 
 .hud-ver {

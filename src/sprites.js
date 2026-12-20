@@ -1,6 +1,7 @@
 /**
- * Crisp 8-bit NES-inspired pixel-art Canvas renderer for Super Mathe Bros.
- * Works on a 32px tile grid for crisp retro charm and high readability.
+ * Crisp 8-bit NES-inspired pixel-art Canvas renderer for Super Mathe Bros v0.2.0.
+ * Supports 4 distinct World 1 themes (1-1 Overworld, 1-2 Underground, 1-3 Sky Bridges, 1-4 Castle)
+ * and a natural multi-frame Mario walk/run/skid/jump/fall animation suite + Rosalina portrait.
  */
 
 export const TILE = 32;
@@ -22,6 +23,24 @@ const COLORS = {
   brick: '#c84c0c',
   brickHi: '#fcbcb0',
   brickMortar: '#181418',
+  ugBgTop: '#0b1024',
+  ugBgBottom: '#141e3d',
+  ugBrick: '#245c96',
+  ugBrickHi: '#6cb4ec',
+  ugBrickDark: '#102c52',
+  sky13Top: '#5c4ca8',
+  sky13Mid: '#d67878',
+  sky13Bottom: '#fca868',
+  bridge: '#d88830',
+  bridgeHi: '#f8cc78',
+  bridgeDark: '#884414',
+  castleTop: '#160e1c',
+  castleBottom: '#261420',
+  stone: '#7a7e92',
+  stoneHi: '#babed2',
+  stoneDark: '#424456',
+  lava: '#f04414',
+  lavaHi: '#fcc434',
   qBlock: '#f8a828',
   qBlockHi: '#fce078',
   qBlockShade: '#b44808',
@@ -31,20 +50,94 @@ const COLORS = {
   pipeMid: '#00a800',
   pipeHi: '#80d820',
   pipeDark: '#005800',
+  pipeUgMid: '#1898b0',
+  pipeUgHi: '#70e4f0',
+  pipeUgDark: '#0c5264',
   gold: '#fcd844',
   goldDark: '#c88410',
   black: '#141420',
   white: '#fcfcfc',
 };
 
-export function drawSky(ctx, width, height, cameraX) {
+export function drawWorldBackdrop(ctx, theme, width, height, cameraX, animTime) {
+  if (theme === 'underground') {
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, COLORS.ugBgTop);
+    grad.addColorStop(1, COLORS.ugBgBottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle cavern depth bricks / glowing dust motes
+    for (let i = 0; i < 24; i++) {
+      const mx = ((i * 197 - Math.floor(cameraX * 0.2)) % (width + 80) + (width + 80)) % (width + 80) - 40;
+      const my = 70 + ((i * 89) % (height - 160));
+      const twinkle = 0.25 + 0.35 * Math.sin(animTime * 2.5 + i);
+      ctx.fillStyle = `rgba(112, 228, 240, ${twinkle.toFixed(2)})`;
+      ctx.fillRect(mx, my, 4, 4);
+    }
+    return;
+  }
+
+  if (theme === 'sky') {
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, COLORS.sky13Top);
+    grad.addColorStop(0.55, COLORS.sky13Mid);
+    grad.addColorStop(1, COLORS.sky13Bottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Twinkling twilight stars near top
+    for (let i = 0; i < 22; i++) {
+      const sx = ((i * 173 - Math.floor(cameraX * 0.15)) % (width + 60) + (width + 60)) % (width + 60) - 30;
+      const sy = 20 + ((i * 53) % 150);
+      const alpha = 0.4 + 0.55 * Math.abs(Math.sin(animTime * 3 + i));
+      ctx.fillStyle = `rgba(255, 248, 200, ${alpha.toFixed(2)})`;
+      ctx.fillRect(sx, sy, 3, 3);
+    }
+
+    // Drifting golden-hour clouds
+    const spacing = 260;
+    const startC = Math.floor((cameraX * 0.3) / spacing) - 1;
+    for (let i = startC; i < startC + 6; i++) {
+      const cx = Math.floor(i * spacing - cameraX * 0.3 + ((i * 59) % 50));
+      const cy = 62 + (Math.abs(i * 47) % 120);
+      drawCloud(ctx, cx, cy, (Math.abs(i) % 2) + 2);
+    }
+    return;
+  }
+
+  if (theme === 'castle') {
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, COLORS.castleTop);
+    grad.addColorStop(1, COLORS.castleBottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle stone castle wall background columns & arched windows
+    const colSpace = 220;
+    const startCol = Math.floor((cameraX * 0.4) / colSpace) - 1;
+    for (let i = startCol; i < startCol + 7; i++) {
+      const wx = Math.floor(i * colSpace - cameraX * 0.4);
+      ctx.fillStyle = '#2d1c2b';
+      ctx.fillRect(wx, 40, 28, height - 100);
+      // Warm arched castle window
+      ctx.fillStyle = '#3d2224';
+      ctx.fillRect(wx + 90, 120, 44, 68);
+      ctx.fillStyle = '#f87828';
+      const glow = 0.18 + 0.08 * Math.sin(animTime * 5 + i);
+      ctx.fillStyle = `rgba(248, 128, 40, ${glow.toFixed(2)})`;
+      ctx.fillRect(wx + 94, 124, 36, 60);
+    }
+    return;
+  }
+
+  // Default 1-1 Overworld
   const grad = ctx.createLinearGradient(0, 0, 0, height);
   grad.addColorStop(0, COLORS.skyTop);
   grad.addColorStop(1, COLORS.skyBottom);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  // Parallax clouds
   const cloudSpacing = 280;
   const startCloud = Math.floor((cameraX * 0.35) / cloudSpacing) - 1;
   for (let i = startCloud; i < startCloud + 6; i++) {
@@ -53,7 +146,6 @@ export function drawSky(ctx, width, height, cameraX) {
     drawCloud(ctx, cx, cy, (Math.abs(i) % 2) + 2);
   }
 
-  // Parallax hills
   const hillSpacing = 360;
   const groundY = height - TILE * 2;
   const startHill = Math.floor((cameraX * 0.55) / hillSpacing) - 1;
@@ -101,7 +193,15 @@ export function drawBush(ctx, x, yBase, puffs = 2) {
   }
 }
 
-export function drawGroundTile(ctx, x, y, isTopRow = true) {
+export function drawGroundTile(ctx, x, y, isTopRow = true, theme = 'overworld') {
+  if (theme === 'underground') {
+    drawUndergroundBrick(ctx, x, y);
+    return;
+  }
+  if (theme === 'castle') {
+    drawStoneTile(ctx, x, y);
+    return;
+  }
   ctx.fillStyle = COLORS.ground;
   ctx.fillRect(x, y, TILE, TILE);
   ctx.fillStyle = COLORS.groundHi;
@@ -110,7 +210,6 @@ export function drawGroundTile(ctx, x, y, isTopRow = true) {
   ctx.fillStyle = COLORS.groundDark;
   ctx.fillRect(x, y + TILE - 2, TILE, 2);
   ctx.fillRect(x + TILE - 2, y, 2, TILE);
-  // Retro cracked stone pattern
   ctx.fillStyle = COLORS.brickMortar;
   ctx.fillRect(x + 10, y + 2, 2, 16);
   ctx.fillRect(x + 2, y + 16, TILE - 4, 2);
@@ -124,7 +223,42 @@ export function drawGroundTile(ctx, x, y, isTopRow = true) {
   }
 }
 
-export function drawBrick(ctx, x, y) {
+export function drawUndergroundBrick(ctx, x, y) {
+  ctx.fillStyle = COLORS.ugBrick;
+  ctx.fillRect(x, y, TILE, TILE);
+  ctx.fillStyle = COLORS.ugBrickHi;
+  ctx.fillRect(x, y, TILE, 2);
+  ctx.fillStyle = COLORS.black;
+  ctx.fillRect(x, y + 14, TILE, 2);
+  ctx.fillRect(x, y + TILE - 2, TILE, 2);
+  ctx.fillRect(x + 14, y, 2, 14);
+  ctx.fillRect(x + 6, y + 16, 2, 14);
+  ctx.fillRect(x + 24, y + 16, 2, 14);
+}
+
+export function drawStoneTile(ctx, x, y) {
+  ctx.fillStyle = COLORS.stone;
+  ctx.fillRect(x, y, TILE, TILE);
+  ctx.fillStyle = COLORS.stoneHi;
+  ctx.fillRect(x, y, TILE, 2);
+  ctx.fillRect(x, y, 2, TILE);
+  ctx.fillStyle = COLORS.stoneDark;
+  ctx.fillRect(x, y + TILE - 2, TILE, 2);
+  ctx.fillRect(x + TILE - 2, y, 2, TILE);
+  ctx.fillRect(x + 15, y + 2, 2, 14);
+  ctx.fillRect(x + 2, y + 16, TILE - 4, 2);
+  ctx.fillRect(x + 7, y + 18, 2, 12);
+}
+
+export function drawBrick(ctx, x, y, theme = 'overworld') {
+  if (theme === 'underground') {
+    drawUndergroundBrick(ctx, x, y);
+    return;
+  }
+  if (theme === 'castle') {
+    drawStoneTile(ctx, x, y);
+    return;
+  }
   ctx.fillStyle = COLORS.brick;
   ctx.fillRect(x, y, TILE, TILE);
   ctx.fillStyle = COLORS.brickHi;
@@ -139,6 +273,54 @@ export function drawBrick(ctx, x, y) {
   ctx.fillRect(x + 14, y + 16, 2, 8);
   ctx.fillRect(x + 6, y + 24, 2, 8);
   ctx.fillRect(x + 22, y + 24, 2, 8);
+}
+
+export function drawBridgePlatform(ctx, x, y, w, h, groundY, withPillars = true) {
+  if (withPillars) {
+    ctx.fillStyle = COLORS.bridgeDark;
+    ctx.fillRect(x + 18, y + h, 14, groundY - (y + h) + 64);
+    ctx.fillRect(x + w - 32, y + h, 14, groundY - (y + h) + 64);
+    ctx.fillStyle = '#5c2a0c';
+    ctx.fillRect(x + 28, y + h, 4, groundY - (y + h) + 64);
+    ctx.fillRect(x + w - 22, y + h, 4, groundY - (y + h) + 64);
+  }
+  ctx.fillStyle = COLORS.black;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = COLORS.bridge;
+  ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  ctx.fillStyle = COLORS.bridgeHi;
+  ctx.fillRect(x + 2, y + 2, w - 4, 4);
+  ctx.fillStyle = COLORS.bridgeDark;
+  ctx.fillRect(x + 2, y + h - 5, w - 4, 3);
+  for (let px = x + 16; px < x + w - 8; px += 16) {
+    ctx.fillStyle = COLORS.black;
+    ctx.fillRect(px, y + 2, 2, h - 4);
+  }
+}
+
+export function drawLava(ctx, x, y, w, h, animTime) {
+  ctx.fillStyle = COLORS.lava;
+  ctx.fillRect(x, y + 6, w, h - 6);
+  // Bubbling glowing wave top
+  for (let lx = 0; lx < w; lx += 16) {
+    const wave = Math.round(Math.sin(animTime * 5 + (x + lx) * 0.08) * 3);
+    ctx.fillStyle = COLORS.lava;
+    ctx.fillRect(x + lx, y + 4 + wave, 16, 8);
+    ctx.fillStyle = COLORS.lavaHi;
+    ctx.fillRect(x + lx + 2, y + 3 + wave, 10, 4);
+  }
+}
+
+export function drawTorch(ctx, x, y, animTime) {
+  ctx.fillStyle = '#583010';
+  ctx.fillRect(x - 3, y, 6, 18);
+  const flicker = Math.sin(animTime * 16 + x) > 0;
+  ctx.fillStyle = '#f85818';
+  ctx.fillRect(x - 6, y - 12, 12, 12);
+  ctx.fillStyle = flicker ? '#fce858' : '#fca830';
+  ctx.fillRect(x - 4, y - 10, 8, 8);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x - 2, y - 7, 4, 4);
 }
 
 export function drawQuestionBlock(ctx, x, y, animTime, state = 'idle', label = '') {
@@ -165,7 +347,6 @@ export function drawQuestionBlock(ctx, x, y, animTime, state = 'idle', label = '
     symbol = '•';
   }
 
-  // Outer border
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(x, y, TILE, TILE);
   ctx.fillStyle = fill;
@@ -177,14 +358,12 @@ export function drawQuestionBlock(ctx, x, y, animTime, state = 'idle', label = '
   ctx.fillRect(x + 2, y + TILE - 5, TILE - 4, 3);
   ctx.fillRect(x + TILE - 5, y + 2, 3, TILE - 4);
 
-  // Corner rivets
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(x + 5, y + 5, 2, 2);
   ctx.fillRect(x + TILE - 7, y + 5, 2, 2);
   ctx.fillRect(x + 5, y + TILE - 7, 2, 2);
   ctx.fillRect(x + TILE - 7, y + TILE - 7, 2, 2);
 
-  // Symbol
   ctx.font = 'bold 18px "Courier New", monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -193,7 +372,6 @@ export function drawQuestionBlock(ctx, x, y, animTime, state = 'idle', label = '
   ctx.fillStyle = COLORS.white;
   ctx.fillText(symbol, x + TILE / 2, y + TILE / 2 + 1);
 
-  // Floating Answer Plaque above block
   if (label) {
     ctx.font = 'bold 13px "Courier New", monospace';
     const textW = Math.max(54, Math.ceil(ctx.measureText(label).width) + 14);
@@ -201,11 +379,9 @@ export function drawQuestionBlock(ctx, x, y, animTime, state = 'idle', label = '
     const by = Math.round(y - 28);
     const bh = 22;
 
-    // Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillRect(bx + 2, by + 2, textW, bh);
 
-    // Border & background
     const borderC = state === 'correct' ? '#78ff98' : state === 'wrong' ? '#ff7878' : COLORS.gold;
     const bgC = state === 'correct' ? '#167830' : state === 'wrong' ? '#7a2020' : '#141d42';
     ctx.fillStyle = borderC;
@@ -213,11 +389,9 @@ export function drawQuestionBlock(ctx, x, y, animTime, state = 'idle', label = '
     ctx.fillStyle = bgC;
     ctx.fillRect(bx + 2, by + 2, textW - 4, bh - 4);
 
-    // Tiny pointer triangle
     ctx.fillStyle = borderC;
     ctx.fillRect(x + TILE / 2 - 3, by + bh, 6, 3);
 
-    // Label text
     ctx.fillStyle = COLORS.white;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -225,53 +399,52 @@ export function drawQuestionBlock(ctx, x, y, animTime, state = 'idle', label = '
   }
 }
 
-export function drawPipe(ctx, x, yBase, height = 64) {
+export function drawPipe(ctx, x, yBase, height = 64, theme = 'overworld') {
   const y = yBase - height;
   const w = 48;
-  // Top rim
+  const mid = theme === 'underground' ? COLORS.pipeUgMid : COLORS.pipeMid;
+  const hi = theme === 'underground' ? COLORS.pipeUgHi : COLORS.pipeHi;
+  const dark = theme === 'underground' ? COLORS.pipeUgDark : COLORS.pipeDark;
+
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(x - 4, y, w + 8, 18);
-  ctx.fillStyle = COLORS.pipeMid;
+  ctx.fillStyle = mid;
   ctx.fillRect(x - 2, y + 2, w + 4, 14);
-  ctx.fillStyle = COLORS.pipeHi;
+  ctx.fillStyle = hi;
   ctx.fillRect(x + 2, y + 2, 8, 14);
   ctx.fillRect(x + 14, y + 2, 3, 14);
-  ctx.fillStyle = COLORS.pipeDark;
+  ctx.fillStyle = dark;
   ctx.fillRect(x + w - 12, y + 2, 12, 14);
 
-  // Body
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(x, y + 18, w, height - 18);
-  ctx.fillStyle = COLORS.pipeMid;
+  ctx.fillStyle = mid;
   ctx.fillRect(x + 2, y + 18, w - 4, height - 18);
-  ctx.fillStyle = COLORS.pipeHi;
+  ctx.fillStyle = hi;
   ctx.fillRect(x + 6, y + 18, 8, height - 18);
   ctx.fillRect(x + 18, y + 18, 2, height - 18);
-  ctx.fillStyle = COLORS.pipeDark;
+  ctx.fillStyle = dark;
   ctx.fillRect(x + w - 12, y + 18, 10, height - 18);
 }
 
-export function drawFlagpoleAndCastle(ctx, x, yBase, flagProgress = 0) {
+export function drawFlagpoleAndCastle(ctx, x, yBase, flagProgress = 0, theme = 'overworld') {
   // Base pedestal
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(x - 10, yBase - 16, 20, 16);
-  ctx.fillStyle = COLORS.brick;
+  ctx.fillStyle = theme === 'underground' ? COLORS.ugBrick : COLORS.brick;
   ctx.fillRect(x - 8, yBase - 14, 16, 12);
 
-  // Pole
   const poleH = 210;
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(x - 3, yBase - poleH - 16, 6, poleH);
   ctx.fillStyle = COLORS.white;
   ctx.fillRect(x - 1, yBase - poleH - 16, 2, poleH);
 
-  // Top gold orb
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(x - 7, yBase - poleH - 28, 14, 14);
   ctx.fillStyle = COLORS.gold;
   ctx.fillRect(x - 5, yBase - poleH - 26, 10, 10);
 
-  // Flag
   const flagY = Math.round(yBase - poleH - 10 + flagProgress * 150);
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(x - 36, flagY, 34, 24);
@@ -284,94 +457,223 @@ export function drawFlagpoleAndCastle(ctx, x, yBase, flagProgress = 0) {
   const cx = x + 46;
   const cw = 120;
   const ch = 128;
+  const wallColor = theme === 'underground' ? COLORS.ugBrick : COLORS.brick;
+  const wallHi = theme === 'underground' ? COLORS.ugBrickHi : COLORS.brickHi;
+
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(cx - 2, yBase - ch - 2, cw + 4, ch + 2);
-  ctx.fillStyle = COLORS.brick;
+  ctx.fillStyle = wallColor;
   ctx.fillRect(cx, yBase - ch, cw, ch);
-  // Battlements
   for (let bx = 0; bx < cw; bx += 20) {
     ctx.fillStyle = COLORS.black;
     ctx.fillRect(cx + bx - 1, yBase - ch - 18, 14, 18);
-    ctx.fillStyle = COLORS.brick;
+    ctx.fillStyle = wallColor;
     ctx.fillRect(cx + bx + 1, yBase - ch - 16, 10, 16);
-    ctx.fillStyle = COLORS.brickHi;
+    ctx.fillStyle = wallHi;
     ctx.fillRect(cx + bx + 1, yBase - ch - 16, 10, 2);
   }
-  // Upper tower
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(cx + 24, yBase - ch - 44, 72, 44);
-  ctx.fillStyle = COLORS.brick;
+  ctx.fillStyle = wallColor;
   ctx.fillRect(cx + 26, yBase - ch - 42, 68, 42);
   for (let bx = 26; bx < 92; bx += 18) {
-    ctx.fillStyle = COLORS.brick;
+    ctx.fillStyle = wallColor;
     ctx.fillRect(cx + bx, yBase - ch - 54, 12, 12);
   }
-  // Arch Door
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(cx + 42, yBase - 56, 36, 56);
   ctx.fillRect(cx + 48, yBase - 64, 24, 10);
-  // Windows
   ctx.fillRect(cx + 16, yBase - 96, 16, 22);
   ctx.fillRect(cx + 88, yBase - 96, 16, 22);
   ctx.fillRect(cx + 52, yBase - ch - 30, 16, 20);
 }
 
-const HERO_STAND = [
-  '....RRRRRR......',
-  '...RRRRRRRRR....',
-  '...HHHSSSH......',
-  '..HSHSSSHSS.....',
-  '..HSHHSSSHSS....',
-  '..HHSSSSHHHH....',
-  '....SSSSSSS.....',
-  '...RRBRRRR......',
-  '..RRRBRRBRRR....',
-  '..RRRBBBBBBB....',
-  '..SSBYBBYBSS....',
-  '..SSBBBBBBSS....',
-  '...BBBBBBBB.....',
-  '...BBB..BBB.....',
-  '..HHH....HHH....',
-  '.HHHH....HHHH...',
-];
+export function drawCastleAxe(ctx, x, yBase, animTime, claimed = false) {
+  // Glowing golden pedestal & classic NES Castle Axe!
+  ctx.fillStyle = COLORS.black;
+  ctx.fillRect(x - 12, yBase - 14, 24, 14);
+  ctx.fillStyle = COLORS.stoneHi;
+  ctx.fillRect(x - 10, yBase - 12, 20, 10);
 
-const HERO_RUN = [
-  '....RRRRRR......',
-  '...RRRRRRRRR....',
-  '...HHHSSSH......',
-  '..HSHSSSHSS.....',
-  '..HSHHSSSHSS....',
-  '..HHSSSSHHHH....',
-  '....SSSSSSS.....',
-  '..RRRRBRRR......',
-  '.SSRRBBBBBRR....',
-  '.SS.BYBBYBSS....',
-  '....BBBBBBBB....',
-  '...BBBB..BBB....',
-  '..HHH.....BBB...',
-  '.HHHH.....HHH...',
-  '...........HHH..',
-  '................',
-];
+  if (claimed) return;
+  const bob = Math.round(Math.sin(animTime * 6) * 4);
+  const ay = yBase - 58 + bob;
 
-const HERO_JUMP = [
-  '...........SS...',
-  '....RRRRRR.SS...',
-  '...RRRRRRRRRS...',
-  '...HHHSSSH.RR...',
-  '..HSHSSSHSSRR...',
-  '..HSHHSSSHSR....',
-  '..HHSSSSHHHH....',
-  '....SSSSSSS.....',
-  '..RRRRBRRRR.....',
-  '.SSRRBBBBBB.....',
-  '.SS.BYBBYB......',
-  '....BBBBBBB.....',
-  '...BBBB.BBBB....',
-  '..HHH....BBBB...',
-  '..HHH.....HHH...',
-  '..........HHHH..',
-];
+  // Handle
+  ctx.fillStyle = COLORS.black;
+  ctx.fillRect(x - 4, ay + 6, 8, 36);
+  ctx.fillStyle = COLORS.gold;
+  ctx.fillRect(x - 2, ay + 8, 4, 32);
+
+  // Double-sided shining axe blade
+  ctx.fillStyle = COLORS.black;
+  ctx.fillRect(x - 16, ay, 32, 18);
+  ctx.fillStyle = '#e8f4ff';
+  ctx.fillRect(x - 14, ay + 2, 12, 14);
+  ctx.fillRect(x + 2, ay + 2, 12, 14);
+  ctx.fillStyle = '#ff4030';
+  ctx.fillRect(x - 2, ay + 2, 4, 14);
+
+  // Glowing golden star orb at top of shrine
+  ctx.fillStyle = COLORS.gold;
+  ctx.fillRect(x - 3, ay - 10, 6, 6);
+}
+
+// ==================== NATURAL MULTI-FRAME MARIO SPRITES ====================
+
+const HERO_FRAMES = {
+  idle: [
+    '....RRRRRR......',
+    '...RRRRRRRRR....',
+    '...HHHSSSH......',
+    '..HSHSSSHSS.....',
+    '..HSHHSSSHSS....',
+    '..HHSSSSHHHH....',
+    '....SSSSSSS.....',
+    '...RRBRRRR......',
+    '..RRRBRRBRRR....',
+    '..RRRBBBBBBB....',
+    '..SSBYBBYBSS....',
+    '..SSBBBBBBSS....',
+    '...BBBBBBBB.....',
+    '...BBB..BBB.....',
+    '..HHH....HHH....',
+    '.HHHH....HHHH...',
+  ],
+  // Wide stride: left foot back, right foot forward, opposite arm swing
+  walk1: [
+    '....RRRRRR......',
+    '...RRRRRRRRR....',
+    '...HHHSSSH......',
+    '..HSHSSSHSS.....',
+    '..HSHHSSSHSS....',
+    '..HHSSSSHHHH....',
+    '....SSSSSSS.....',
+    '..RRRRBRRR......',
+    '.SSRRBBBBBRR....',
+    '.SS.BYBBYBSS....',
+    '....BBBBBBBB....',
+    '...BBBB..BBB....',
+    '..HHH....BBBB...',
+    '.HHHH.....HHH...',
+    '..........HHHH..',
+    '................',
+  ],
+  // Mid-contact passing frame (1px lower natural weight shift!)
+  walk2: [
+    '................',
+    '....RRRRRR......',
+    '...RRRRRRRRR....',
+    '...HHHSSSH......',
+    '..HSHSSSHSS.....',
+    '..HSHHSSSHSS....',
+    '..HHSSSSHHHH....',
+    '....SSSSSSS.....',
+    '...RRBRRRR......',
+    '..RRRBBBBBR.....',
+    '..SSBYBBYBSS....',
+    '...BBBBBBBB.....',
+    '....BBBBBB......',
+    '....BB..BB......',
+    '...HHH..HHH.....',
+    '...HHH..HHH.....',
+  ],
+  // Opposite stride: right foot back, left foot forward, arms reversed
+  walk3: [
+    '....RRRRRR......',
+    '...RRRRRRRRR....',
+    '...HHHSSSH......',
+    '..HSHSSSHSS.....',
+    '..HSHHSSSHSS....',
+    '..HHSSSSHHHH....',
+    '....SSSSSSS.....',
+    '...RRBRRRR......',
+    '..RRRBBBBBRSS...',
+    '..SSBYBBYB.SS...',
+    '....BBBBBBBB....',
+    '...BBB..BBBB....',
+    '..BBBB...HHH....',
+    '..HHH....HHHH...',
+    '.HHHH...........',
+    '................',
+  ],
+  // Turnaround skid / braking lean
+  skid: [
+    '....RRRRRR......',
+    '...RRRRRRRRR....',
+    '...HHHSSSH......',
+    '..HSHSSSHSS.....',
+    '..HSHHSSSHSS....',
+    '..HHSSSSHHHH....',
+    '....SSSSSSS.....',
+    '.SSRRRBRRR......',
+    '.SSRRBBBBBR.....',
+    '....BYBBYBSS....',
+    '...BBBBBBBB.....',
+    '..BBBB..BBB.....',
+    '..HHH...BBBB....',
+    '.HHHH....HHH....',
+    '.........HHHH...',
+    '................',
+  ],
+  // Jump rising: classic NES fist-pump up
+  jump: [
+    '...........SS...',
+    '....RRRRRR.SS...',
+    '...RRRRRRRRRS...',
+    '...HHHSSSH.RR...',
+    '..HSHSSSHSSRR...',
+    '..HSHHSSSHSR....',
+    '..HHSSSSHHHH....',
+    '....SSSSSSS.....',
+    '..RRRRBRRRR.....',
+    '.SSRRBBBBBB.....',
+    '.SS.BYBBYB......',
+    '....BBBBBBB.....',
+    '...BBBB.BBBB....',
+    '..HHH....BBBB...',
+    '..HHH.....HHH...',
+    '..........HHHH..',
+  ],
+  // Descending / falling balance pose
+  fall: [
+    '....RRRRRR......',
+    '...RRRRRRRRR....',
+    '...HHHSSSH......',
+    '..HSHSSSHSS.....',
+    '..HSHHSSSHSS....',
+    '..HHSSSSHHHH....',
+    '....SSSSSSS.....',
+    '.SS.RRBRRR.SS...',
+    '.SSRRRBBBBRSS...',
+    '...RBYBBYBR.....',
+    '....BBBBBB......',
+    '...BBBBBBBB.....',
+    '..BBBB..BBBB....',
+    '..HHH....HHH....',
+    '.HHH......HHH...',
+    '................',
+  ],
+  // Cheer pose on victory
+  cheer: [
+    '.SS........SS...',
+    '.SS.RRRRRR.SS...',
+    '..RRRRRRRRRR....',
+    '...HHHSSSH......',
+    '..HSHSSSHSS.....',
+    '..HSHHSSSHSS....',
+    '..HHSSSSHHHH....',
+    '....SSSSSSS.....',
+    '..RRRRBRRRR.....',
+    '...RRBBBBBB.....',
+    '....BYBBYB......',
+    '...BBBBBBBB.....',
+    '...BBB..BBB.....',
+    '..HHH....HHH....',
+    '.HHHH....HHHH...',
+    '................',
+  ],
+};
 
 const HERO_PALETTE = {
   R: '#e02818',
@@ -381,14 +683,26 @@ const HERO_PALETTE = {
   Y: '#fcd844',
 };
 
-export function drawHero(ctx, x, y, facing = 1, state = 'idle', animTime = 0, blink = false) {
+const WALK_SEQUENCE = ['walk1', 'walk2', 'walk3', 'walk2'];
+
+export function drawHero(ctx, x, y, facing = 1, state = 'idle', stridePhase = 0, animTime = 0, blink = false) {
   if (blink && Math.floor(animTime * 16) % 2 === 0) return;
-  let sprite = HERO_STAND;
+
+  let frameKey = 'idle';
   if (state === 'jump') {
-    sprite = HERO_JUMP;
-  } else if (state === 'run') {
-    sprite = Math.floor(animTime * 12) % 2 === 0 ? HERO_RUN : HERO_STAND;
+    frameKey = 'jump';
+  } else if (state === 'fall') {
+    frameKey = 'fall';
+  } else if (state === 'skid') {
+    frameKey = 'skid';
+  } else if (state === 'cheer') {
+    frameKey = 'cheer';
+  } else if (state === 'walk') {
+    const idx = Math.floor(stridePhase) % WALK_SEQUENCE.length;
+    frameKey = WALK_SEQUENCE[idx];
   }
+
+  const sprite = HERO_FRAMES[frameKey];
   const scale = 2; // 16x16 * 2 = 32x32 crisp pixel art
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
@@ -407,6 +721,48 @@ export function drawHero(ctx, x, y, facing = 1, state = 'idle', animTime = 0, bl
     }
   }
   ctx.restore();
+}
+
+const ROSALINA_SPRITE = [
+  '......YYYY......',
+  '.....YWWWWY.....',
+  '....HHHHHHHH....',
+  '...HHHHHHHHHH...',
+  '...HHHSSSSHHH...',
+  '..HHHHSSKSSHHH..',
+  '..HHHSSSSSSHHH..',
+  '..HHHHSSSSHHHH..',
+  '...HHHHSSHHHH...',
+  '....DDCCCCDD....',
+  '...DDDCCCCDDD...',
+  '..DDDCCCCCCDDD..',
+  '..DDCCCCCCCCDD..',
+  '..DDCCCCCCCCDD..',
+  '...CCCCCCCCCC...',
+  '................',
+];
+
+const ROSALINA_PALETTE = {
+  Y: '#fcd844',
+  W: '#ffffff',
+  H: '#f8e890',
+  S: '#fcb878',
+  K: '#2470bc',
+  D: '#b0f4fc',
+  C: '#68d4e0',
+};
+
+export function drawRosalinaPortrait(ctx, x, y, scale = 2) {
+  for (let sy = 0; sy < 16; sy++) {
+    const row = ROSALINA_SPRITE[sy];
+    for (let sx = 0; sx < 16; sx++) {
+      const ch = row[sx];
+      if (ch !== '.') {
+        ctx.fillStyle = ROSALINA_PALETTE[ch];
+        ctx.fillRect(x + sx * scale, y + sy * scale, scale, scale);
+      }
+    }
+  }
 }
 
 export function drawCoin(ctx, x, y, size = 18) {

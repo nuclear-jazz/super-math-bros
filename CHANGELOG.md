@@ -3,6 +3,12 @@
 All notable changes to **Super Mathe Bros** are documented in this file.
 Every version is tagged in Git (`vX.Y.Z`) and archived as a standalone playable snapshot under `releases/vX.Y.Z/`.
 
+## [0.2.0] - 2026-12-20
+### Added
+- **Progressive 4-World Adventure (`1-1` → `1-2` → `1-3` → `1-4`)**: Always starts at `Welt 1-1` and advances seamlessly through `Welt 1-2` (Underground Cavern with blue brick ceiling & cyan pipes), `Welt 1-3` (Sky Bridges over sunset clouds with kid-friendly Star Rescue bounce), and `Welt 1-4` (Castle Finale with torches, bubbling lava bridges, and classic Castle Axe finish), carrying score & coins forward.
+- **Natural Multi-Frame Mario Movement**: Velocity-coupled 4-step walking/running stride cycle with natural weight bob, turnaround skid pose & sound, distinct rising jump vs. falling pose, victory cheer pose, and crisp pixel dust puffs on takeoff, landing, and braking.
+- **Rosalina Voice Companion (`src/voice.js`)**: Uses Web Speech API in German (default) and English with a calm, gentle cosmic tone + starry chime to automatically read each math task aloud (converting `×`, `:`, `mm/cm/m`, `1/2`, `2.25` into natural speech) and celebrate correct answers with a shuffled deck of 9 varied cosmic phrases per language, paired with a pixel Rosalina portrait speech bubble and HUD **`♪ VORLESEN` / `STIMME AN`** controls (plus `R` key shortcut).
+
 ## [0.1.0] - 2026-12-20
 ### Added
 - Classic 8-bit NES-inspired side-scrolling math platformer (`Welt 1-1`) for ages 8–10 built with zero-dependency HTML5 Canvas, native ES Modules, and Web Audio 8-bit sound synthesis.

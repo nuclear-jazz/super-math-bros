@@ -1,5 +1,5 @@
 /**
- * 8-bit NES-style Web Audio API synthesizer for Super Mathe Bros.
+ * 8-bit NES-style Web Audio API synthesizer for Super Mathe Bros v0.2.0.
  * Zero external audio files required.
  */
 
@@ -50,39 +50,55 @@ class RetroAudio {
   }
 
   playJump() {
-    this._tone({ type: 'square', freq: 240, endFreq: 640, duration: 0.14, volume: 0.09 });
+    this._tone({ type: 'square', freq: 240, endFreq: 640, duration: 0.14, volume: 0.08 });
+  }
+
+  playSkid() {
+    this._tone({ type: 'triangle', freq: 320, endFreq: 190, duration: 0.06, volume: 0.06 });
+  }
+
+  playRescue() {
+    this._tone({ type: 'sine', freq: 392, endFreq: 880, duration: 0.22, volume: 0.12 });
+    this._tone({ type: 'triangle', freq: 587.33, endFreq: 1174.66, duration: 0.2, delay: 0.06, volume: 0.09 });
+  }
+
+  playStarChime() {
+    const sparkle = [1046.5, 1318.5, 1567.98, 2093];
+    sparkle.forEach((f, idx) => {
+      this._tone({ type: 'sine', freq: f, duration: 0.14, delay: idx * 0.045, volume: 0.06 });
+    });
   }
 
   playBump() {
-    this._tone({ type: 'triangle', freq: 150, endFreq: 75, duration: 0.08, volume: 0.15 });
+    this._tone({ type: 'triangle', freq: 150, endFreq: 75, duration: 0.08, volume: 0.14 });
   }
 
   playCoin() {
-    this._tone({ type: 'square', freq: 988, duration: 0.07, delay: 0, volume: 0.09 });
-    this._tone({ type: 'square', freq: 1319, duration: 0.22, delay: 0.065, volume: 0.09 });
+    this._tone({ type: 'square', freq: 988, duration: 0.07, delay: 0, volume: 0.08 });
+    this._tone({ type: 'square', freq: 1319, duration: 0.2, delay: 0.065, volume: 0.08 });
   }
 
   playCorrect() {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((f, idx) => {
-      this._tone({ type: 'square', freq: f, duration: idx === 3 ? 0.25 : 0.08, delay: idx * 0.065, volume: 0.09 });
+      this._tone({ type: 'square', freq: f, duration: idx === 3 ? 0.22 : 0.075, delay: idx * 0.06, volume: 0.08 });
     });
   }
 
   playWrong() {
-    this._tone({ type: 'sawtooth', freq: 220, endFreq: 165, duration: 0.14, delay: 0, volume: 0.09 });
-    this._tone({ type: 'sawtooth', freq: 165, endFreq: 115, duration: 0.22, delay: 0.13, volume: 0.09 });
+    this._tone({ type: 'sawtooth', freq: 220, endFreq: 165, duration: 0.14, delay: 0, volume: 0.08 });
+    this._tone({ type: 'sawtooth', freq: 165, endFreq: 115, duration: 0.22, delay: 0.13, volume: 0.08 });
   }
 
   playSwitch() {
-    this._tone({ type: 'square', freq: 660, duration: 0.05, delay: 0, volume: 0.07 });
-    this._tone({ type: 'square', freq: 880, duration: 0.08, delay: 0.05, volume: 0.07 });
+    this._tone({ type: 'square', freq: 660, duration: 0.05, delay: 0, volume: 0.06 });
+    this._tone({ type: 'square', freq: 880, duration: 0.08, delay: 0.05, volume: 0.06 });
   }
 
   playCheckpoint() {
     const notes = [440, 554.37, 659.25];
     notes.forEach((f, i) => {
-      this._tone({ type: 'triangle', freq: f, duration: 0.14, delay: i * 0.08, volume: 0.13 });
+      this._tone({ type: 'triangle', freq: f, duration: 0.14, delay: i * 0.08, volume: 0.12 });
     });
   }
 
@@ -96,7 +112,7 @@ class RetroAudio {
       [1046.5, 0.42, 0.66],
     ];
     melody.forEach(([f, dur, delay]) => {
-      this._tone({ type: 'square', freq: f, duration: dur, delay, volume: 0.1 });
+      this._tone({ type: 'square', freq: f, duration: dur, delay, volume: 0.09 });
     });
   }
 }

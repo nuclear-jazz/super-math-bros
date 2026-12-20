@@ -1,12 +1,15 @@
 import { DEFAULT_LANG, t } from './i18n.js';
 import { audio } from './audio.js';
+import { rosalinaVoice } from './voice.js';
 import { MathBrosGame } from './game.js';
 
 let currentLang = DEFAULT_LANG;
 let selectedTopic = 'mixed';
 let selectedDifficulty = 'medium';
+let currentLevelId = '1-1';
 let touchVisible = false;
 let lastHudState = null;
+let lastVictorySummary = null;
 
 // Elements
 const startScreen = document.getElementById('start-screen');
@@ -17,6 +20,7 @@ const uiTitle = document.getElementById('ui-title');
 const uiSubtitle = document.getElementById('ui-subtitle');
 const uiChooseTarget = document.getElementById('ui-choose-target');
 const uiChooseDifficulty = document.getElementById('ui-choose-difficulty');
+const uiCampaignNote = document.getElementById('ui-campaign-note');
 const btnStartGame = document.getElementById('btn-start-game');
 const uiControlsFooter = document.getElementById('ui-controls-footer');
 
@@ -28,6 +32,8 @@ const hudStation = document.getElementById('hud-station');
 const hudTaskLabel = document.getElementById('hud-task-label');
 const hudTaskPrompt = document.getElementById('hud-task-prompt');
 const hudDiffLabel = document.getElementById('hud-diff-label');
+const btnHudRead = document.getElementById('btn-hud-read');
+const btnHudVoice = document.getElementById('btn-hud-voice');
 const btnHudLang = document.getElementById('btn-hud-lang');
 const btnHudTouch = document.getElementById('btn-hud-touch');
 const btnHudSound = document.getElementById('btn-hud-sound');
@@ -48,6 +54,7 @@ const vicScoreVal = document.getElementById('vic-score-val');
 const vicCoinsVal = document.getElementById('vic-coins-val');
 const vicAccVal = document.getElementById('vic-acc-val');
 const vicSolvedVal = document.getElementById('vic-solved-val');
+const btnNextWorld = document.getElementById('btn-next-world');
 const btnPlayAgain = document.getElementById('btn-play-again');
 const btnBackMenu = document.getElementById('btn-back-menu');
 
@@ -65,34 +72,60 @@ const game = new MathBrosGame(canvas, {
     feedbackBanner.className = `feedback-banner ${banner.type}`;
   },
   onVictory: (summary) => {
-    vicScoreVal.textContent = String(summary.score);
-    vicCoinsVal.textContent = String(summary.coins);
-    vicAccVal.textContent = `${summary.accuracy}%`;
-    vicSolvedVal.textContent = `${summary.solved}/${summary.total}`;
+    lastVictorySummary = summary;
+    renderVictory(summary);
     victoryOverlay.classList.remove('hidden');
   },
 });
 
+function renderVictory(summary) {
+  const s = t(currentLang);
+  const wMeta = s.worlds[summary.levelId] || s.worlds['1-1'];
+  const hasNext = Boolean(summary.nextLevelId);
+
+  vicTitle.textContent = hasNext ? s.victory.levelTitle(wMeta.code) : s.victory.campaignTitle;
+  vicSubtitle.textContent = hasNext ? s.victory.subtitle : s.victory.campaignSubtitle;
+  vicScoreLbl.textContent = s.victory.score;
+  vicCoinsLbl.textContent = s.victory.coins;
+  vicAccLbl.textContent = s.victory.accuracy;
+  vicSolvedLbl.textContent = s.victory.solved;
+  vicScoreVal.textContent = String(summary.score);
+  vicCoinsVal.textContent = String(summary.coins);
+  vicAccVal.textContent = `${summary.accuracy}%`;
+  vicSolvedVal.textContent = String(summary.solved);
+
+  if (hasNext) {
+    const nextMeta = s.worlds[summary.nextLevelId];
+    btnNextWorld.textContent = s.victory.nextWorld(nextMeta.code, nextMeta.name);
+    btnNextWorld.classList.remove('hidden');
+    btnPlayAgain.classList.add('hidden');
+  } else {
+    btnNextWorld.classList.add('hidden');
+    btnPlayAgain.textContent = s.victory.playAgain;
+    btnPlayAgain.classList.remove('hidden');
+  }
+  btnBackMenu.textContent = s.victory.backToMenu;
+}
+
 function applyTranslations() {
   const s = t(currentLang);
   document.documentElement.lang = currentLang;
-  document.title = `${s.gameTitle} — v0.1.0`;
+  document.title = `${s.gameTitle} — v0.2.0`;
 
   uiTitle.textContent = s.gameTitle;
   uiSubtitle.textContent = s.subtitle;
   uiChooseTarget.textContent = s.chooseTarget;
   uiChooseDifficulty.textContent = s.chooseDifficulty;
+  uiCampaignNote.textContent = s.campaignNote;
   btnStartGame.textContent = s.startGame;
   uiControlsFooter.textContent = s.controlsFooter;
 
-  // Topic buttons
   document.querySelectorAll('.topic-btn[data-topic]').forEach((btn) => {
     const key = btn.dataset.topic;
     btn.textContent = s.topics[key] || key;
     btn.classList.toggle('selected', key === selectedTopic);
   });
 
-  // Start difficulty buttons
   document.querySelectorAll('.diff-btn[data-diff]').forEach((btn) => {
     const d = btn.dataset.diff;
     const isSel = d === selectedDifficulty;
@@ -100,51 +133,47 @@ function applyTranslations() {
     btn.classList.toggle('selected', isSel);
   });
 
-  // Language switcher active button
   document.querySelectorAll('.lang-btn[data-lang]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.lang === currentLang);
   });
 
-  // HUD static labels
-  hudWorld.textContent = s.hud.world;
   hudDiffLabel.textContent = s.hud.difficultyLabel;
+  btnHudRead.textContent = s.hud.readBtn;
+  btnHudVoice.textContent = rosalinaVoice.isEnabled() ? s.hud.voiceOn : s.hud.voiceOff;
+  btnHudVoice.classList.toggle('active', rosalinaVoice.isEnabled());
   btnHudLang.textContent = currentLang === 'de' ? 'DE / EN' : 'EN / DE';
   btnHudTouch.textContent = s.hud.touch;
   btnHudSound.textContent = audio.isMuted() ? s.hud.soundOff : s.hud.soundOn;
   btnHudMenu.textContent = s.hud.menu;
   touchJump.textContent = s.hud.jumpBtn;
 
-  // Live difficulty pills
   document.querySelectorAll('.diff-pill[data-live-diff]').forEach((pill) => {
     const d = pill.dataset.liveDiff;
     pill.textContent = s.difficulty[d];
   });
 
-  // Victory screen labels
-  vicTitle.textContent = s.victory.title;
-  vicSubtitle.textContent = s.victory.subtitle;
-  vicScoreLbl.textContent = s.victory.score;
-  vicCoinsLbl.textContent = s.victory.coins;
-  vicAccLbl.textContent = s.victory.accuracy;
-  vicSolvedLbl.textContent = s.victory.solved;
-  btnPlayAgain.textContent = s.victory.playAgain;
-  btnBackMenu.textContent = s.victory.backToMenu;
-
-  if (lastHudState) {
-    renderHud(lastHudState);
+  if (lastHudState) renderHud(lastHudState);
+  if (lastVictorySummary && !victoryOverlay.classList.contains('hidden')) {
+    renderVictory(lastVictorySummary);
   }
 }
 
 function renderHud(state) {
   const s = t(currentLang);
+  const wMeta = s.worlds[state.levelId] || s.worlds['1-1'];
+  hudWorld.textContent = `${wMeta.code} • ${wMeta.name}`;
   hudHearts.textContent = '♥'.repeat(state.hearts) + '♡'.repeat(Math.max(0, 3 - state.hearts));
   hudCoins.textContent = String(state.coins);
   hudScore.textContent = String(state.score).padStart(5, '0');
   hudStation.textContent = `${s.hud.station} ${state.stationIndex}/${state.stationTotal}`;
 
   if (state.allSolved) {
-    hudTaskLabel.textContent = s.hud.world;
-    hudTaskPrompt.textContent = '🏁 ' + (currentLang === 'de' ? 'AB ZUR FAHNE!' : 'TO THE FLAGPOLE!');
+    hudTaskLabel.textContent = wMeta.code;
+    if (state.goalType === 'axe') {
+      hudTaskPrompt.textContent = '🪓 ' + (currentLang === 'de' ? 'HOL DIE BURG-AXT!' : 'GRAB THE CASTLE AXE!');
+    } else {
+      hudTaskPrompt.textContent = '🏁 ' + (currentLang === 'de' ? 'AB ZUR FAHNE!' : 'TO THE FLAGPOLE!');
+    }
   } else if (state.currentTask) {
     const topicLabel = s.topicShort[state.currentTask.topic] || state.currentTask.topic.toUpperCase();
     hudTaskLabel.textContent = `${s.hud.task} (${topicLabel}):`;
@@ -163,17 +192,41 @@ function switchLanguage(lang) {
   audio.playSwitch();
 }
 
-function launchLevel() {
+// Always starts cleanly from World 1-1!
+function launchFreshAdventure() {
+  currentLevelId = '1-1';
+  lastVictorySummary = null;
   victoryOverlay.classList.add('hidden');
   feedbackBanner.classList.add('hidden');
   startScreen.classList.remove('active');
   gameScreen.classList.add('active');
-  game.startRun(selectedTopic, selectedDifficulty, currentLang);
+  game.startRun(selectedTopic, selectedDifficulty, currentLang, '1-1', null);
+  audio.playSwitch();
+}
+
+// Progress seamlessly to the next world (1-1 -> 1-2 -> 1-3 -> 1-4) carrying score & coins!
+function launchNextWorld() {
+  if (!lastVictorySummary || !lastVictorySummary.nextLevelId) {
+    launchFreshAdventure();
+    return;
+  }
+  currentLevelId = lastVictorySummary.nextLevelId;
+  const carryStats = {
+    score: lastVictorySummary.score,
+    coins: lastVictorySummary.coins,
+    totalAttempts: lastVictorySummary.totalAttempts,
+    correctCount: lastVictorySummary.solved,
+  };
+  lastVictorySummary = null;
+  victoryOverlay.classList.add('hidden');
+  feedbackBanner.classList.add('hidden');
+  game.startRun(selectedTopic, selectedDifficulty, currentLang, currentLevelId, carryStats);
   audio.playSwitch();
 }
 
 function returnToMenu() {
   game.stop();
+  lastVictorySummary = null;
   victoryOverlay.classList.add('hidden');
   gameScreen.classList.remove('active');
   startScreen.classList.add('active');
@@ -201,7 +254,7 @@ document.querySelectorAll('.diff-btn[data-diff]').forEach((btn) => {
   });
 });
 
-btnStartGame.addEventListener('click', launchLevel);
+btnStartGame.addEventListener('click', launchFreshAdventure);
 
 // Live HUD bindings
 document.querySelectorAll('.diff-pill[data-live-diff]').forEach((pill) => {
@@ -211,6 +264,17 @@ document.querySelectorAll('.diff-pill[data-live-diff]').forEach((pill) => {
     game.setDifficultyLive(nextDiff);
     pill.blur();
   });
+});
+
+btnHudRead.addEventListener('click', () => {
+  game.readCurrentTask();
+  btnHudRead.blur();
+});
+
+btnHudVoice.addEventListener('click', () => {
+  rosalinaVoice.setEnabled(!rosalinaVoice.isEnabled());
+  applyTranslations();
+  btnHudVoice.blur();
 });
 
 btnHudLang.addEventListener('click', () => {
@@ -232,7 +296,8 @@ btnHudSound.addEventListener('click', () => {
 });
 
 btnHudMenu.addEventListener('click', returnToMenu);
-btnPlayAgain.addEventListener('click', launchLevel);
+btnNextWorld.addEventListener('click', launchNextWorld);
+btnPlayAgain.addEventListener('click', launchFreshAdventure);
 btnBackMenu.addEventListener('click', returnToMenu);
 
 // Keyboard Controls
@@ -247,8 +312,14 @@ const KEY_MAP = {
 };
 
 window.addEventListener('keydown', (e) => {
+  if (!gameScreen.classList.contains('active')) return;
+  if (e.code === 'KeyR') {
+    e.preventDefault();
+    game.readCurrentTask();
+    return;
+  }
   const action = KEY_MAP[e.code];
-  if (action && gameScreen.classList.contains('active')) {
+  if (action) {
     e.preventDefault();
     game.setInput(action, true);
   }
@@ -287,12 +358,10 @@ bindTouchButton(document.getElementById('touch-left'), 'left');
 bindTouchButton(document.getElementById('touch-right'), 'right');
 bindTouchButton(touchJump, 'jump');
 
-// Auto-enable touch buttons on coarse pointer devices (tablets/phones)
 if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
   touchVisible = true;
   touchControls.classList.remove('hidden');
   btnHudTouch.classList.add('active');
 }
 
-// Initial render
 applyTranslations();
