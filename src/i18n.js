@@ -3,7 +3,7 @@ export const DEFAULT_LANG = 'de';
 export const TRANSLATIONS = {
   de: {
     gameTitle: 'SUPER MATHE BROS',
-    subtitle: '8-BIT MATHE-ABENTEUER (8–10 JAHRE)',
+    subtitle: 'MATHE-ABENTEURER',
     chooseTarget: 'ÜBUNGSZIEL WÄHLEN:',
     chooseDifficulty: 'SCHWIERIGKEIT (AUCH IM SPIEL ÄNDERBAR):',
     startGame: '▶ SPIEL STARTEN (WELT 1-1)',
@@ -15,10 +15,10 @@ export const TRANSLATIONS = {
       sub: '- Minus',
       mul: '× Mal',
       div: ': Geteilt',
-      units: 'mm / cm / m',
-      fractions: 'Brüche 1/2',
-      decimals: 'Dezimal 2.25',
-      mixed: 'Gemischt',
+      units: 'cm Längen',
+      fractions: '1/2 Brüche',
+      decimals: '2.25 Dezimal',
+      mixed: '★ Gemischt',
     },
     topicShort: {
       add: '+ PLUS',
@@ -80,7 +80,7 @@ export const TRANSLATIONS = {
   },
   en: {
     gameTitle: 'SUPER MATH BROS',
-    subtitle: '8-BIT MATH ADVENTURE (AGES 8–10)',
+    subtitle: 'MATH ADVENTURER',
     chooseTarget: 'CHOOSE PRACTICE TARGET:',
     chooseDifficulty: 'DIFFICULTY (CAN CHANGE LIVE IN-GAME):',
     startGame: '▶ START GAME (WORLD 1-1)',
@@ -92,10 +92,10 @@ export const TRANSLATIONS = {
       sub: '- Subtract',
       mul: '× Multiply',
       div: ': Divide',
-      units: 'mm / cm / m',
-      fractions: 'Fractions 1/2',
-      decimals: 'Decimals 2.25',
-      mixed: 'Mixed',
+      units: 'cm Lengths',
+      fractions: '1/2 Fractions',
+      decimals: '2.25 Decimals',
+      mixed: '★ Mixed',
     },
     topicShort: {
       add: '+ ADD',

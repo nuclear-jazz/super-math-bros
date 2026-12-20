@@ -2,6 +2,7 @@ import { DEFAULT_LANG, t } from './i18n.js';
 import { audio } from './audio.js';
 import { rosalinaVoice } from './voice.js';
 import { MathBrosGame } from './game.js';
+import { StartScreenScene } from './startScene.js';
 
 let currentLang = DEFAULT_LANG;
 let selectedTopic = 'mixed';
@@ -15,6 +16,8 @@ let lastVictorySummary = null;
 const startScreen = document.getElementById('start-screen');
 const gameScreen = document.getElementById('game-screen');
 const canvas = document.getElementById('game-canvas');
+const startSceneCanvas = document.getElementById('start-scene-canvas');
+const startScene = startSceneCanvas ? new StartScreenScene(startSceneCanvas) : null;
 
 const uiTitle = document.getElementById('ui-title');
 const uiSubtitle = document.getElementById('ui-subtitle');
@@ -112,7 +115,7 @@ function renderVictory(summary) {
 function applyTranslations() {
   const s = t(currentLang);
   document.documentElement.lang = currentLang;
-  document.title = `${s.gameTitle} — v0.3.0`;
+  document.title = `${s.gameTitle} — v0.4.0`;
 
   uiTitle.textContent = s.gameTitle;
   uiSubtitle.textContent = s.subtitle;
@@ -193,12 +196,14 @@ function renderHud(state) {
 function switchLanguage(lang) {
   currentLang = lang;
   game.setLanguage(lang);
+  if (startScene) startScene.setLanguage(lang);
   applyTranslations();
   audio.playSwitch();
 }
 
 // Always starts cleanly from World 1-1!
 function launchFreshAdventure() {
+  if (startScene) startScene.stop();
   currentLevelId = '1-1';
   lastVictorySummary = null;
   victoryOverlay.classList.add('hidden');
@@ -235,6 +240,7 @@ function returnToMenu() {
   victoryOverlay.classList.add('hidden');
   gameScreen.classList.remove('active');
   startScreen.classList.add('active');
+  if (startScene) startScene.start();
   applyTranslations();
 }
 
@@ -380,3 +386,7 @@ if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
 }
 
 applyTranslations();
+if (startScene) {
+  startScene.setLanguage(currentLang);
+  startScene.start();
+}

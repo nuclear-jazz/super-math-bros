@@ -3,6 +3,16 @@
 All notable changes to **Super Mathe Bros** are documented in this file.
 Every version is tagged in Git (`vX.Y.Z`) and archived as a standalone playable snapshot under `releases/vX.Y.Z/`.
 
+## [0.4.0] - 2026-12-20
+### Added
+- **Animated Start Screen Stage (`src/startScene.js`)**:
+  - Added a live HTML5 Canvas overworld stage on the Start Screen keeping **Mario** alongside a detailed, iconic **Green Yoshi** (big green snout, tall white eyes, red crests, white cheek & belly, red saddle, green tail, orange boots) on the left and a **green Warp Pipe** on the right.
+  - Randomized spawner brings **1 anti-Mario character at a time** (strictly max 1 on screen, randomized 1.8–4.5s cooldown) selected randomly from **7 classic villains** (Goomba, Green Koopa, Red Koopa, Buzzy Beetle, Spiny, Shy Guy, Boo), entering randomly by either **exiting the right warp pipe** or **falling from the right sky**.
+  - **Close-range Yoshi tongue catch:** Villains walk right up close to Yoshi before he flicks his pink tongue at close range, gulps them with sparkles (`MAMPF!` / `NOM!`), and Mario cheers alongside him.
+- **Start Menu Cosmetics & Labels**:
+  - Simplified Start Screen subtitle to **`MATHE-ABENTEURER`** (DE) / **`MATH ADVENTURER`** (EN), removing `8-BIT` and `(8–10 JAHRE)`.
+  - Standardized all 8 topic buttons to a uniform cue + name format (`+ Plus`, `- Minus`, `× Mal`, `: Geteilt`, `cm Längen`, `1/2 Brüche`, `2.25 Dezimal`, `★ Gemischt` and English equivalents).
+
 ## [0.3.0] - 2026-12-20
 ### Added
 - **Human Neural Rosalina Voice + Cosmic Shimmer Reverb (`src/voice.js`, `scripts/server.py`)**:
