@@ -115,6 +115,44 @@ class RetroAudio {
       this._tone({ type: 'square', freq: f, duration: dur, delay, volume: 0.09 });
     });
   }
+
+  playPowerup() {
+    const notes = [392, 493.88, 587.33, 783.99, 987.77, 1174.66];
+    notes.forEach((f, i) => {
+      this._tone({ type: 'square', freq: f, duration: 0.07, delay: i * 0.055, volume: 0.09 });
+    });
+  }
+
+  playStomp() {
+    this._tone({ type: 'triangle', freq: 340, endFreq: 110, duration: 0.1, volume: 0.14 });
+    this._tone({ type: 'square', freq: 520, endFreq: 780, duration: 0.08, delay: 0.04, volume: 0.08 });
+  }
+
+  playYoshiTongue() {
+    this._tone({ type: 'triangle', freq: 290, endFreq: 560, duration: 0.09, volume: 0.12 });
+    this._tone({ type: 'sine', freq: 620, endFreq: 380, duration: 0.09, delay: 0.09, volume: 0.1 });
+  }
+
+  playFireball() {
+    this._tone({ type: 'sawtooth', freq: 680, endFreq: 210, duration: 0.16, volume: 0.09 });
+  }
+
+  playBowserHit() {
+    this._tone({ type: 'sawtooth', freq: 180, endFreq: 65, duration: 0.24, volume: 0.14 });
+    this._tone({ type: 'square', freq: 520, endFreq: 880, duration: 0.14, delay: 0.1, volume: 0.09 });
+  }
+
+  playPipeWarp() {
+    [520, 420, 320, 220].forEach((f, i) => {
+      this._tone({ type: 'square', freq: f, duration: 0.075, delay: i * 0.07, volume: 0.08 });
+    });
+  }
+
+  playPurchase() {
+    this._tone({ type: 'square', freq: 784, duration: 0.07, delay: 0, volume: 0.09 });
+    this._tone({ type: 'square', freq: 1046.5, duration: 0.07, delay: 0.07, volume: 0.09 });
+    this._tone({ type: 'square', freq: 1568, duration: 0.2, delay: 0.14, volume: 0.09 });
+  }
 }
 
 export const audio = new RetroAudio();

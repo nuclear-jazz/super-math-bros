@@ -685,7 +685,7 @@ const HERO_PALETTE = {
 
 const WALK_SEQUENCE = ['walk1', 'walk2', 'walk3', 'walk2'];
 
-export function drawHero(ctx, x, y, facing = 1, state = 'idle', stridePhase = 0, animTime = 0, blink = false) {
+export function drawHero(ctx, x, y, facing = 1, state = 'idle', stridePhase = 0, animTime = 0, blink = false, paletteOverride = null, starMode = false) {
   if (blink && Math.floor(animTime * 16) % 2 === 0) return;
 
   let frameKey = 'idle';
@@ -702,6 +702,16 @@ export function drawHero(ctx, x, y, facing = 1, state = 'idle', stridePhase = 0,
     frameKey = WALK_SEQUENCE[idx];
   }
 
+  let palette = paletteOverride || HERO_PALETTE;
+  if (starMode) {
+    const starCycle = [
+      { R: '#fcd844', H: '#f88818', S: '#fff8c8', B: '#40e8ff', Y: '#ffffff' },
+      { R: '#ff5088', H: '#c82058', S: '#ffe8d8', B: '#fcd844', Y: '#ffffff' },
+      { R: '#48f078', H: '#189840', S: '#f0ffd8', B: '#ff70c8', Y: '#ffffff' },
+    ];
+    palette = starCycle[Math.floor(animTime * 14) % starCycle.length];
+  }
+
   const sprite = HERO_FRAMES[frameKey];
   const scale = 2; // 16x16 * 2 = 32x32 crisp pixel art
   ctx.save();
@@ -715,7 +725,7 @@ export function drawHero(ctx, x, y, facing = 1, state = 'idle', stridePhase = 0,
     for (let sx = 0; sx < 16; sx++) {
       const ch = row[sx];
       if (ch !== '.') {
-        ctx.fillStyle = HERO_PALETTE[ch];
+        ctx.fillStyle = palette[ch] || HERO_PALETTE[ch];
         ctx.fillRect(sx * scale, sy * scale, scale, scale);
       }
     }
@@ -915,7 +925,7 @@ const YOSHI_COMPANION_FRAMES = {
 export const YOSHI_COMPANION_W = 24 * 1.8; // ~43px
 export const YOSHI_COMPANION_H = 22 * 1.8; // ~40px
 
-export function drawYoshiCompanion(ctx, x, footY, facing = 1, state = 'idle', stridePhase = 0, animTime = 0) {
+export function drawYoshiCompanion(ctx, x, footY, facing = 1, state = 'idle', stridePhase = 0, animTime = 0, paletteOverride = null) {
   let frameKey = 'idle';
   if (state === 'cheer') {
     frameKey = 'cheer';
@@ -925,6 +935,7 @@ export function drawYoshiCompanion(ctx, x, footY, facing = 1, state = 'idle', st
     frameKey = Math.floor(stridePhase) % 2 === 0 ? 'walk1' : 'walk2';
   }
 
+  const pal = paletteOverride || YOSHI_COMPANION_PALETTE;
   const sprite = YOSHI_COMPANION_FRAMES[frameKey];
   const scale = 1.8;
   const idleBob = state === 'idle' ? Math.round(Math.sin(animTime * 4) * 1) : 0;
@@ -941,11 +952,258 @@ export function drawYoshiCompanion(ctx, x, footY, facing = 1, state = 'idle', st
     const row = sprite[sy];
     for (let sx = 0; sx < row.length; sx++) {
       const ch = row[sx];
-      if (ch !== '.' && YOSHI_COMPANION_PALETTE[ch]) {
-        ctx.fillStyle = YOSHI_COMPANION_PALETTE[ch];
+      if (ch !== '.' && pal[ch]) {
+        ctx.fillStyle = pal[ch];
         ctx.fillRect(Math.floor(sx * scale), Math.floor(sy * scale), Math.ceil(scale), Math.ceil(scale));
       }
     }
   }
   ctx.restore();
+}
+
+// ==================== ANSWER CRITTERS, POWER-UPS, BONUS PIPE & BOWSER ====================
+
+const CRITTER_GOOMBA = [
+  '....BBBBBB......',
+  '...BBBBBBBB.....',
+  '..BBBBBBBBBB....',
+  '.BBKBBBBBBKBB...',
+  '.BBKWBBBBWKBB...',
+  'BBBWWBBBBWWBBB..',
+  'BBBBBBBBBBBBBB..',
+  '.BBBBLLLLBBBB...',
+  '...LLLLLLLL.....',
+  '...LLLLLLLL.....',
+  '..KKKK...KKK....',
+  '.KKKKK....KKK...',
+];
+
+const CRITTER_KOOPA = [
+  '..YYYY..........',
+  '.YWKYYY.........',
+  '.YYYYYY..SSSS...',
+  '..YYYY..SSHHSS..',
+  '...YYY.SSWWWWSS.',
+  '....YY.SSWWWWSS.',
+  '....YY.SSSSSSSS.',
+  '....YYYYSSSSSS..',
+  '.....YYYYYYYY...',
+  '...OO.....OO....',
+  '..OOO....OOO....',
+];
+
+export function drawAnswerCritter(ctx, x, y, kind = 'goomba', facing = -1, animTime = 0, state = 'idle', label = '') {
+  if (state === 'defeated') return;
+  const isKoopa = kind === 'koopa';
+  const spr = isKoopa ? CRITTER_KOOPA : CRITTER_GOOMBA;
+  const pal = isKoopa
+    ? { Y: '#fcd844', W: '#fcfcfc', K: '#141420', S: '#20b430', H: '#78e880', O: '#f88c1c' }
+    : { B: '#a45418', L: '#e8bc84', K: '#141420', W: '#fcfcfc' };
+  const scale = 2;
+  const w = spr[0].length * scale;
+  const h = spr.length * scale;
+  const bob = Math.abs(Math.sin(animTime * 8 + x * 0.05)) * 2;
+
+  ctx.save();
+  ctx.globalAlpha = state === 'wrong' ? 0.55 : 1;
+  ctx.translate(Math.round(x), Math.round(y - bob));
+  if (facing > 0) {
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+  }
+  for (let sy = 0; sy < spr.length; sy++) {
+    for (let sx = 0; sx < spr[sy].length; sx++) {
+      const ch = spr[sy][sx];
+      if (ch !== '.' && pal[ch]) {
+        ctx.fillStyle = pal[ch];
+        ctx.fillRect(sx * scale, sy * scale, scale, scale);
+      }
+    }
+  }
+  ctx.restore();
+
+  // Floating Answer Plaque above critter!
+  if (label && state !== 'defeated') {
+    ctx.font = 'bold 13px "Courier New", monospace';
+    const textW = Math.max(54, Math.ceil(ctx.measureText(label).width) + 14);
+    const bx = Math.round(x + w / 2 - textW / 2);
+    const by = Math.round(y - 30);
+    const bh = 22;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(bx + 2, by + 2, textW, bh);
+    const borderC = state === 'wrong' ? '#ff7878' : '#78f098';
+    const bgC = state === 'wrong' ? '#7a2020' : '#142644';
+    ctx.fillStyle = borderC;
+    ctx.fillRect(bx, by, textW, bh);
+    ctx.fillStyle = bgC;
+    ctx.fillRect(bx + 2, by + 2, textW - 4, bh - 4);
+    ctx.fillStyle = COLORS.white;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + w / 2, by + bh / 2 + 1);
+  }
+}
+
+export function drawPowerup(ctx, x, y, kind = 'mushroom', animTime = 0) {
+  const bob = Math.round(Math.sin(animTime * 6) * 3);
+  const py = Math.round(y + bob);
+  const px = Math.round(x);
+  if (kind === 'star') {
+    const pulse = Math.sin(animTime * 12) > 0 ? '#fff068' : '#fcd844';
+    const star = [
+      '.....YY.....',
+      '....YYYY....',
+      'YYYYYYYYYYYY',
+      '.YYYYYYYYYY.',
+      '..YYKYYKYY..',
+      '..YYYYYYYY..',
+      '.YYYY..YYYY.',
+      'YYY......YYY',
+    ];
+    for (let sy = 0; sy < star.length; sy++) {
+      for (let sx = 0; sx < star[sy].length; sx++) {
+        const ch = star[sy][sx];
+        if (ch === 'Y') {
+          ctx.fillStyle = pulse;
+          ctx.fillRect(px + sx * 2, py + sy * 2, 2, 2);
+        } else if (ch === 'K') {
+          ctx.fillStyle = '#141420';
+          ctx.fillRect(px + sx * 2, py + sy * 2, 2, 2);
+        }
+      }
+    }
+    return;
+  }
+  // Super Mushroom
+  const mush = [
+    '...RRRRRR...',
+    '.RRWWRRWWRR.',
+    'RRWWWRRWWWRR',
+    'RRRRRRRRRRRR',
+    'RRRRRRRRRRRR',
+    '..SSKSSKSS..',
+    '..SSSSSSSS..',
+    '...SSSSSS...',
+  ];
+  const mpal = { R: '#e42820', W: '#ffffff', S: '#fce0b0', K: '#141420' };
+  for (let sy = 0; sy < mush.length; sy++) {
+    for (let sx = 0; sx < mush[sy].length; sx++) {
+      const ch = mush[sy][sx];
+      if (ch !== '.' && mpal[ch]) {
+        ctx.fillStyle = mpal[ch];
+        ctx.fillRect(px + sx * 2, py + sy * 2, 2, 2);
+      }
+    }
+  }
+}
+
+export function drawBonusPipe(ctx, x, yBase, height = 64, animTime = 0) {
+  const y = yBase - height;
+  const w = 48;
+  const glow = Math.sin(animTime * 7) > 0;
+  const mid = glow ? '#f8c828' : '#e0a018';
+  const hi = '#fff4a0';
+  const dark = '#9c6008';
+
+  ctx.fillStyle = COLORS.black;
+  ctx.fillRect(x - 4, y, w + 8, 18);
+  ctx.fillStyle = mid;
+  ctx.fillRect(x - 2, y + 2, w + 4, 14);
+  ctx.fillStyle = hi;
+  ctx.fillRect(x + 2, y + 2, 8, 14);
+  ctx.fillStyle = dark;
+  ctx.fillRect(x + w - 12, y + 2, 12, 14);
+
+  ctx.fillStyle = COLORS.black;
+  ctx.fillRect(x, y + 18, w, height - 18);
+  ctx.fillStyle = mid;
+  ctx.fillRect(x + 2, y + 18, w - 4, height - 18);
+  ctx.fillStyle = hi;
+  ctx.fillRect(x + 6, y + 18, 8, height - 18);
+  ctx.fillStyle = dark;
+  ctx.fillRect(x + w - 12, y + 18, 10, height - 18);
+
+  // Floating bouncing "↓ BONUS!" sign
+  const bob = Math.round(Math.sin(animTime * 6) * 4);
+  ctx.fillStyle = '#141d42';
+  ctx.fillRect(x - 16, y - 30 + bob, 80, 20);
+  ctx.strokeStyle = '#fcd844';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x - 16, y - 30 + bob, 80, 20);
+  ctx.font = 'bold 11px "Courier New", monospace';
+  ctx.fillStyle = '#fcd844';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('↓ BONUS!', x + w / 2, y - 20 + bob);
+}
+
+const BOWSER_SPRITE = [
+  '......WW..RR..........',
+  '.....WWKRRRRR.........',
+  '....GGGGGRRRR.........',
+  '...GGWWKGGGRRR..W.....',
+  '..GGGWKKGGGGR.WGGW....',
+  '..GGGGGGGGGGRGGGGGG...',
+  '.GGYYYYYYGGGRGGGGGWW..',
+  '.GYYYYYYYYGGRGGGGGWW..',
+  '..YYYYYYYYGGGRGGGGGG..',
+  '...YYYYYYGGGGGRGGGW...',
+  '....YYYYGGGGGGGRGG....',
+  '...GGYYYYGGGGGGGRG....',
+  '..GGGYYYYGGGGGGG......',
+  '..GGG.GGGGGGGG........',
+  '.WWGG..GG...GG........',
+  '.WWGG..GG...GGWW......',
+];
+
+export function drawBowser(ctx, x, yBase, hp = 3, maxHp = 3, animTime = 0, hurtTimer = 0, defeated = false) {
+  if (defeated) return;
+  if (hurtTimer > 0 && Math.floor(animTime * 18) % 2 === 0) return;
+
+  const scale = 3; // 22x16 * 3 = 66x48px mighty boss!
+  const bob = Math.round(Math.sin(animTime * 4) * 3);
+  const bx = Math.round(x);
+  const by = Math.round(yBase - 16 * scale + bob);
+  const pal = {
+    G: '#289830',
+    R: '#e03020',
+    Y: '#f8c848',
+    W: '#fcfcfc',
+    K: '#141420',
+  };
+
+  for (let sy = 0; sy < BOWSER_SPRITE.length; sy++) {
+    for (let sx = 0; sx < BOWSER_SPRITE[sy].length; sx++) {
+      const ch = BOWSER_SPRITE[sy][sx];
+      if (ch !== '.' && pal[ch]) {
+        ctx.fillStyle = pal[ch];
+        ctx.fillRect(bx + sx * scale, by + sy * scale, scale, scale);
+      }
+    }
+  }
+
+  // Boss HP Bar above Bowser!
+  const barW = 76;
+  const barX = bx - 4;
+  const barY = by - 26;
+  ctx.fillStyle = '#141420';
+  ctx.fillRect(barX, barY, barW, 18);
+  ctx.strokeStyle = '#ff5838';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(barX, barY, barW, 18);
+  ctx.font = 'bold 11px "Courier New", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ff4058';
+  ctx.fillText(`BOWSER ${'♥'.repeat(Math.max(0, hp))}`, barX + barW / 2, barY + 9);
+}
+
+export function drawFireball(ctx, x, y, animTime = 0) {
+  const pulse = Math.sin(animTime * 22) > 0;
+  ctx.fillStyle = '#ff4818';
+  ctx.fillRect(Math.round(x) - 8, Math.round(y) - 8, 16, 16);
+  ctx.fillStyle = pulse ? '#fff078' : '#fcd844';
+  ctx.fillRect(Math.round(x) - 5, Math.round(y) - 5, 10, 10);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
 }

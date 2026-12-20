@@ -3,6 +3,16 @@
 All notable changes to **Super Mathe Bros** are documented in this file.
 Every version is tagged in Git (`vX.Y.Z`) and archived as a standalone playable snapshot under `releases/vX.Y.Z/`.
 
+## [0.6.0] - 2026-12-20
+### Added
+- **World `1-4` Bowser Math Boss Fight**: Bowser (`BOWSER ♥♥♥`) now guards the Castle Axe bridge in `Welt 1-4`; solving the final 3 stations launches homing Star Fireballs that blast Bowser with screen shake before unlocking the Castle Axe.
+- **Roaming Answer Critters + Yoshi Tongue Action**: Alternating stations feature patrolling Goombas & Koopas carrying answer plaques—stomp the right one or press **`E` / `Shift`** (or click **`👅 YOSHI`**) so Yoshi catches the answer with his pink tongue!
+- **Streaks (`🔥 SERIE ×3`), Power-Ups & Secret Coin Rush Bonus Room**: Answering 3 tasks in a row spawns a bouncing **Super Mushroom** (+1 extra heart) or **Super Star** (rainbow aura + 2× score & coins) and turns the next warp pipe golden (`↓ BONUS!`)—press **`↓` / `S`** on top to enter a 10-second Underground Coin Rush Bonus Room!
+- **Visual Pixel Math Hints (`src/visualHint.js`)**: Missing a task pops up a crisp pixel visual diagram—a **Ruler** for `mm/cm/m`, a **Fraction Pizza & Bar** for `1/2` / `3/4`, **Quarter-Squares** for decimals (`2.25`), and a **Number-Line** for arithmetic.
+- **Coin Shop & 3-Star World Ratings (`src/storage.js`)**: Persistent Coin Bank unlocks **4 Hero Outfits** (*Classic Mario, Luigi Green, Fire Mario, Star Mario*) and **5 Yoshi Colors** (*Green, Blue, Red, Yellow, Pink*) that appear live on both the Start Screen and in gameplay, plus persistent `★ / ★★ / ★★★` ratings per world (`1-1` to `1-4`).
+- **Custom Task Manager (`Aufgaben-Editor`) + JSON/CSV Import & Export**: Full in-browser editor to create, edit, filter, and delete custom tasks, play them via **`✎ Eigene` (`✎ Custom`)**, and export/import task sets as JSON or CSV.
+- **World-Specific 8-Bit Chiptune Music (`src/music.js`)**: Four original looping NES-style world melodies + Coin Rush track with automatic smooth volume ducking whenever Rosalina speaks, plus a dedicated **`MUSIK AN / MUSIK AUS`** HUD toggle.
+
 ## [0.5.0] - 2026-12-20
 ### Added
 - **Iconic Green Yoshi Follower Companion (`src/sprites.js`, `src/game.js`)**:

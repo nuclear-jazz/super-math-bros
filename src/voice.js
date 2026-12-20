@@ -7,6 +7,8 @@
  * - Falls back cleanly to un-pitched browser speechSynthesis (pitch = 1.0) only if offline & uncached.
  */
 
+import { music } from './music.js';
+
 const FALLBACK_CELEBRATIONS = {
   de: [
     'Wunderbar! Das strahlt wie ein Stern!',
@@ -260,6 +262,7 @@ class RosalinaVoice {
       }
       this.activeSource = null;
     }
+    music.setDucked(false);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -295,8 +298,12 @@ class RosalinaVoice {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     src.connect(this.voiceInputNode);
+    music.setDucked(true);
     src.onended = () => {
-      if (this.activeSource === src) this.activeSource = null;
+      if (this.activeSource === src) {
+        this.activeSource = null;
+        music.setDucked(false);
+      }
     };
     this.activeSource = src;
     src.start(0);

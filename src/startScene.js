@@ -5,6 +5,7 @@
  * at CLOSE RANGE after they exit the right warp pipe or fall from the right sky.
  */
 import { TILE, drawCloud, drawHill, drawBush, drawGroundTile, drawPipe } from './sprites.js';
+import { getHeroSkinPalette, getYoshiPalette } from './storage.js';
 
 const SCENE_W = 1088;
 const SCENE_H = 660;
@@ -692,7 +693,7 @@ export class StartScreenScene {
       drawGroundTile(ctx, gx, GROUND_Y + TILE, false, 'overworld');
     }
 
-    // Classic Mario standing beside Yoshi (cheers when Yoshi gulps!)
+    // Classic Mario standing beside Yoshi (wears equipped Coin Shop skin!)
     const marioCheer = this.yoshi.state === 'gulp';
     const marioHop = marioCheer ? Math.round(this.yoshi.hopOffset * 0.7) : 0;
     drawPixelSprite(
@@ -700,7 +701,7 @@ export class StartScreenScene {
       MARIO_X,
       MARIO_Y - marioHop,
       marioCheer ? MARIO_CHEER : MARIO_STAND,
-      MARIO_PALETTE,
+      getHeroSkinPalette(),
       MARIO_SCALE,
       false
     );
@@ -732,7 +733,7 @@ export class StartScreenScene {
       YOSHI_X,
       YOSHI_Y - Math.round(y.hopOffset) + idleBob,
       yoshiFrame,
-      YOSHI_PALETTE,
+      getYoshiPalette(),
       YOSHI_SCALE,
       false
     );

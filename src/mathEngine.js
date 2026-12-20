@@ -5,6 +5,8 @@
  * Difficulties: easy, medium, hard.
  */
 
+import { getCustomTasks } from './storage.js';
+
 export const ALL_CORE_TOPICS = ['add', 'sub', 'mul', 'div', 'units', 'fractions', 'decimals'];
 
 function randInt(min, max) {
@@ -405,13 +407,52 @@ export function generateTask(topic, difficulty) {
   };
 }
 
+function toEngineTask(customItem) {
+  const hint = customItem.hint || `${customItem.prompt} → ?`;
+  const choices = shuffle([customItem.answer, customItem.wrong1, customItem.wrong2]);
+  return {
+    id: `ct_${++taskCounter}`,
+    topic: customItem.topic || 'mixed',
+    difficulty: customItem.difficulty || 'medium',
+    prompt: { de: customItem.prompt, en: customItem.prompt },
+    correctAnswer: customItem.answer,
+    choices,
+    hint: { de: hint, en: hint },
+    isCustom: true,
+  };
+}
+
 export function generateTaskBatch(topic, difficulty, count = 8) {
   const results = [];
   const seenPrompts = new Set();
-  for (let i = 0; i < count; i++) {
-    // In mixed mode, cycle through all 7 core topics first so kids get every topic!
-    const chosenTopic = topic === 'mixed'
-      ? ALL_CORE_TOPICS[i % ALL_CORE_TOPICS.length]
+
+  // Pull matching custom tasks first if playing 'custom' or if user added custom tasks for this topic!
+  const allCustom = getCustomTasks();
+  let matchingCustom = [];
+  if (topic === 'custom') {
+    matchingCustom = allCustom.filter((c) => c.difficulty === difficulty);
+    if (matchingCustom.length < count) {
+      const rest = allCustom.filter((c) => c.difficulty !== difficulty);
+      matchingCustom = [...matchingCustom, ...rest];
+    }
+  } else {
+    matchingCustom = allCustom.filter(
+      (c) => c.difficulty === difficulty && (topic === 'mixed' || c.topic === topic)
+    );
+  }
+
+  for (const c of shuffle(matchingCustom)) {
+    if (results.length >= count) break;
+    if (seenPrompts.has(c.prompt)) continue;
+    seenPrompts.add(c.prompt);
+    results.push(toEngineTask(c));
+  }
+
+  // Fill remaining stations up to count with generated ages 8–10 tasks
+  let idx = 0;
+  while (results.length < count) {
+    const chosenTopic = (topic === 'mixed' || topic === 'custom')
+      ? ALL_CORE_TOPICS[idx % ALL_CORE_TOPICS.length]
       : topic;
     let task = generateTask(chosenTopic, difficulty);
     let tries = 0;
@@ -421,6 +462,7 @@ export function generateTaskBatch(topic, difficulty, count = 8) {
     }
     seenPrompts.add(task.prompt.de);
     results.push(task);
+    idx++;
   }
   return results;
 }

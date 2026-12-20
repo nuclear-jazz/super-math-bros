@@ -1,0 +1,126 @@
+{
+  "de": {
+    "celebrations": [
+      {
+        "text": "Wunderbar! Das strahlt wie ein Stern!",
+        "url": "./assets/voice/clips/de_cel_0.mp3"
+      },
+      {
+        "text": "Fantastisch gerechnet, kleiner Sternenheld!",
+        "url": "./assets/voice/clips/de_cel_1.mp3"
+      },
+      {
+        "text": "Bravo! Die Sterne leuchten für dich!",
+        "url": "./assets/voice/clips/de_cel_2.mp3"
+      },
+      {
+        "text": "Super gemacht! Weiter zum nächsten Abenteuer!",
+        "url": "./assets/voice/clips/de_cel_3.mp3"
+      },
+      {
+        "text": "Genau richtig! Du bist ein echtes Mathe-Talent!",
+        "url": "./assets/voice/clips/de_cel_4.mp3"
+      },
+      {
+        "text": "Herrlich! Ein neuer Stern funkelt am Himmel!",
+        "url": "./assets/voice/clips/de_cel_5.mp3"
+      },
+      {
+        "text": "Klasse gelöst! Ich bin so stolz auf dich!",
+        "url": "./assets/voice/clips/de_cel_6.mp3"
+      },
+      {
+        "text": "Perfekt! Die Galaxie jubelt dir zu!",
+        "url": "./assets/voice/clips/de_cel_7.mp3"
+      },
+      {
+        "text": "Spitze! Das war sternenstark gerechnet!",
+        "url": "./assets/voice/clips/de_cel_8.mp3"
+      }
+    ],
+    "clears": {
+      "1-1": {
+        "text": "Welt eins eins geschafft! Auf in den geheimnisvollen Untergrund!",
+        "url": "./assets/voice/clips/de_clear_1-1.mp3"
+      },
+      "1-2": {
+        "text": "Welt eins zwei gemeistert! Hoch hinauf zu den Wolkenbrücken!",
+        "url": "./assets/voice/clips/de_clear_1-2.mp3"
+      },
+      "1-3": {
+        "text": "Welt eins drei geschafft! Jetzt wartet das große Burg-Finale!",
+        "url": "./assets/voice/clips/de_clear_1-3.mp3"
+      },
+      "1-4": {
+        "text": "Unglaublich! Du hast alle vier Welten gemeistert, wahrer Sternen-Champion!",
+        "url": "./assets/voice/clips/de_clear_1-4.mp3"
+      }
+    },
+    "greet": {
+      "text": "Hallo! Ich bin Rosalina. Lass uns gemeinsam Mathe-Sterne sammeln!",
+      "url": "./assets/voice/clips/de_greet.mp3"
+    }
+  },
+  "en": {
+    "celebrations": [
+      {
+        "text": "Wonderful! That shines like a star!",
+        "url": "./assets/voice/clips/en_cel_0.mp3"
+      },
+      {
+        "text": "Fantastic math work, little star hero!",
+        "url": "./assets/voice/clips/en_cel_1.mp3"
+      },
+      {
+        "text": "Bravo! The stars are glowing for you!",
+        "url": "./assets/voice/clips/en_cel_2.mp3"
+      },
+      {
+        "text": "Great job! Onward to the next adventure!",
+        "url": "./assets/voice/clips/en_cel_3.mp3"
+      },
+      {
+        "text": "Exactly right! You are a true math star!",
+        "url": "./assets/voice/clips/en_cel_4.mp3"
+      },
+      {
+        "text": "Marvelous! A new star sparkles in the sky!",
+        "url": "./assets/voice/clips/en_cel_5.mp3"
+      },
+      {
+        "text": "Brilliant answer! I am so proud of you!",
+        "url": "./assets/voice/clips/en_cel_6.mp3"
+      },
+      {
+        "text": "Perfect! The galaxy is cheering for you!",
+        "url": "./assets/voice/clips/en_cel_7.mp3"
+      },
+      {
+        "text": "Amazing! That was truly out of this world!",
+        "url": "./assets/voice/clips/en_cel_8.mp3"
+      }
+    ],
+    "clears": {
+      "1-1": {
+        "text": "World one one cleared! Onward into the mysterious underground!",
+        "url": "./assets/voice/clips/en_clear_1-1.mp3"
+      },
+      "1-2": {
+        "text": "World one two mastered! Up high to the sky bridges!",
+        "url": "./assets/voice/clips/en_clear_1-2.mp3"
+      },
+      "1-3": {
+        "text": "World one three cleared! Now the grand castle finale awaits!",
+        "url": "./assets/voice/clips/en_clear_1-3.mp3"
+      },
+      "1-4": {
+        "text": "Incredible! You conquered all four worlds, a true star champion!",
+        "url": "./assets/voice/clips/en_clear_1-4.mp3"
+      }
+    },
+    "greet": {
+      "text": "Hello! I am Rosalina. Let us collect math stars together!",
+      "url": "./assets/voice/clips/en_greet.mp3"
+    }
+  }
+}
