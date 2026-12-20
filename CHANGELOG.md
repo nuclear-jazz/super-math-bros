@@ -3,6 +3,13 @@
 All notable changes to **Super Mathe Bros** are documented in this file.
 Every version is tagged in Git (`vX.Y.Z`) and archived as a standalone playable snapshot under `releases/vX.Y.Z/`.
 
+## [0.5.0] - 2026-12-20
+### Added
+- **Iconic Green Yoshi Follower Companion (`src/sprites.js`, `src/game.js`)**:
+  - Green Yoshi now accompanies Mario throughout all 4 worlds (`1-1` Overworld, `1-2` Underground, `1-3` Sky Bridges, `1-4` Castle Finale).
+  - Smooth breadcrumb trail-following keeps Yoshi trotting naturally ~`44px` behind Mario, leaping smoothly behind him over warp pipes, sky bridges, and lava pits, and warping safely beside him on Star Rescues and checkpoints.
+  - Animated idle breathing, 2-step orange-boot walking stride with dust puffs, airborne jump pose, and joyful celebratory hops with sparkles whenever Mario answers a math `?`-block correctly or clears a level.
+
 ## [0.4.0] - 2026-12-20
 ### Added
 - **Animated Start Screen Stage (`src/startScene.js`)**:

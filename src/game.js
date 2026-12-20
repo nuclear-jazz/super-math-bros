@@ -15,6 +15,7 @@ import {
   drawFlagpoleAndCastle,
   drawCastleAxe,
   drawHero,
+  drawYoshiCompanion,
   drawRosalinaPortrait,
   drawCoin,
 } from './sprites.js';
@@ -54,6 +55,8 @@ export class MathBrosGame {
 
     this.level = null;
     this.player = null;
+    this.yoshi = null;
+    this.marioTrail = [];
     this.cameraX = 0;
     this.hearts = 3;
     this.coins = 0;
@@ -105,6 +108,19 @@ export class MathBrosGame {
       skidCooldown: 0,
       isSkidding: false,
     };
+
+    const startFootY = this.level.spawnY + 32;
+    this.yoshi = {
+      x: Math.max(8, this.level.spawnX - 48),
+      footY: startFootY,
+      facing: 1,
+      state: 'idle',
+      stridePhase: 0,
+      cheerTimer: 0,
+      hopOffset: 0,
+      dustTimer: 0,
+    };
+    this.marioTrail = [{ x: this.player.x, footY: startFootY, facing: 1, onGround: true }];
 
     this.cameraX = 0;
     this.hearts = 3;
@@ -327,6 +343,7 @@ export class MathBrosGame {
       if (this.victoryState.flagProgress < 1) {
         this.victoryState.flagProgress = Math.min(1, this.victoryState.flagProgress + dt * 1.15);
         p.y = Math.min(this.level.goalFloorY - p.h, p.y + 180 * dt);
+        this._updateYoshiVictory(dt);
       } else if (!this.victoryState.done) {
         this.victoryState.done = true;
         const accuracy = this.totalAttempts > 0
@@ -345,6 +362,8 @@ export class MathBrosGame {
             levelStations: STATION_COUNT,
           });
         }
+      } else {
+        this._updateYoshiVictory(dt);
       }
       return;
     }
@@ -523,8 +542,125 @@ export class MathBrosGame {
       this._syncHud();
     }
 
+    // Smoothly update Yoshi companion trailing behind Mario!
+    this._updateYoshiFollower(dt);
+
     const targetCam = Math.max(0, Math.min(this.level.worldWidth - CANVAS_W, p.x - CANVAS_W * 0.36));
     this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 8);
+  }
+
+  _updateYoshiFollower(dt) {
+    const p = this.player;
+    const y = this.yoshi;
+    if (!y) return;
+
+    const marioFootY = p.y + p.h;
+    const lastPt = this.marioTrail[this.marioTrail.length - 1];
+    // Record breadcrumb whenever Mario moves horizontally (or lands cleanly at a new spot)
+    if (!lastPt || Math.abs(p.x - lastPt.x) >= 3 || (p.onGround && Math.abs(marioFootY - lastPt.footY) >= 4)) {
+      this.marioTrail.push({
+        x: p.x,
+        footY: marioFootY,
+        facing: p.facing,
+        onGround: p.onGround,
+      });
+      if (this.marioTrail.length > 90) {
+        this.marioTrail.shift();
+      }
+    }
+
+    // Find target breadcrumb ~44px horizontally behind Mario along his recent path
+    const followDist = 44;
+    let target = this.marioTrail[0];
+    let accum = 0;
+    for (let i = this.marioTrail.length - 1; i > 0; i--) {
+      const a = this.marioTrail[i];
+      const b = this.marioTrail[i - 1];
+      accum += Math.hypot(a.x - b.x, (a.footY - b.footY) * 0.35);
+      if (accum >= followDist) {
+        target = b;
+        break;
+      }
+    }
+
+    // If Mario hasn't moved far yet from spawn, keep Yoshi politely behind Mario
+    if (accum < followDist * 0.65) {
+      target = {
+        x: Math.max(8, p.x - p.facing * followDist),
+        footY: p.onGround ? marioFootY : y.footY,
+        facing: p.facing,
+        onGround: true,
+      };
+    }
+
+    // Smoothly move Yoshi toward target spot
+    const dx = target.x - y.x;
+    const dy = target.footY - y.footY;
+    const followSpeed = Math.min(1, dt * 9.5);
+    const prevX = y.x;
+    y.x += dx * followSpeed;
+    y.footY += dy * Math.min(1, dt * 11.5);
+
+    const movedX = y.x - prevX;
+    const speedX = dt > 0 ? Math.abs(movedX) / dt : 0;
+
+    if (Math.abs(dx) > 4) {
+      y.facing = dx > 0 ? 1 : -1;
+    } else {
+      y.facing = p.facing;
+    }
+
+    // Celebratory cheer hop on correct math answers!
+    if (y.cheerTimer > 0) {
+      y.cheerTimer = Math.max(0, y.cheerTimer - dt);
+      const progress = 1 - y.cheerTimer / 1.1;
+      y.hopOffset = Math.abs(Math.sin(progress * Math.PI * 2)) * 16;
+      y.state = 'cheer';
+      return;
+    }
+    y.hopOffset = 0;
+
+    // Determine Yoshi's natural animation pose (jump / walk / idle)
+    const isAirborne = !target.onGround || Math.abs(dy) > 10;
+    if (isAirborne && speedX > 18) {
+      y.state = 'jump';
+    } else if (speedX > 20) {
+      y.state = 'walk';
+      y.stridePhase += (speedX * 0.04 + 2.2) * dt;
+      y.dustTimer -= dt;
+      if (y.dustTimer <= 0) {
+        this._spawnDustPuffs(y.x + (y.facing > 0 ? 10 : 32), y.footY, -y.facing, 2);
+        y.dustTimer = 0.24;
+      }
+    } else {
+      y.state = 'idle';
+      y.stridePhase = 0;
+    }
+  }
+
+  _updateYoshiVictory(dt) {
+    const p = this.player;
+    const y = this.yoshi;
+    if (!y) return;
+    const targetX = Math.max(8, p.x - 44);
+    const targetFootY = this.level.goalFloorY;
+    y.x += (targetX - y.x) * Math.min(1, dt * 6);
+    y.footY += (targetFootY - y.footY) * Math.min(1, dt * 6);
+    y.facing = 1;
+    y.state = 'cheer';
+    y.hopOffset = Math.abs(Math.sin(this.animTime * 8)) * 12;
+  }
+
+  _resetYoshiBesideMario() {
+    const p = this.player;
+    const y = this.yoshi;
+    if (!y) return;
+    y.x = Math.max(8, p.x - 42);
+    y.footY = p.y + p.h;
+    y.facing = p.facing;
+    y.state = 'idle';
+    y.hopOffset = 0;
+    this.marioTrail = [{ x: p.x, footY: p.y + p.h, facing: p.facing, onGround: true }];
   }
 
   _performStarRescue() {
@@ -537,6 +673,7 @@ export class MathBrosGame {
     p.vx = 0;
     p.vy = -180;
     p.hurtTimer = 1.0;
+    this._resetYoshiBesideMario();
     audio.playRescue();
     this._spawnCoinSparkles(p.x + p.w / 2, p.y + p.h, 14);
     this._showBanner(t(this.lang).hud.rescueBounce, 'info', 2.4);
@@ -571,6 +708,10 @@ export class MathBrosGame {
       const phrase = rosalinaVoice.celebrate(this.lang);
 
       this._spawnCoinSparkles(block.x + TILE / 2, block.y - 6, 16);
+      if (this.yoshi) {
+        this.yoshi.cheerTimer = 1.1;
+        this._spawnCoinSparkles(this.yoshi.x + 22, this.yoshi.footY - 26, 8);
+      }
       this.floatingTexts.push({ x: block.x + TILE / 2, y: block.y - 34, text: '+100', color: '#78ff98', life: 1.0 });
 
       const nextIdx = this.level.stations.findIndex((st) => !st.solved);
@@ -602,6 +743,7 @@ export class MathBrosGame {
         this.player.y = station.floorY - this.player.h;
         this.player.vx = 0;
         this.player.vy = 0;
+        this._resetYoshiBesideMario();
         audio.playCheckpoint();
         this._showBanner(`${strings.hud.checkpointReset}  •  ${hintText}`, 'hint', 5.0);
       } else {
@@ -821,6 +963,19 @@ export class MathBrosGame {
         this.level.goalFloorY,
         this.victoryState ? this.victoryState.flagProgress : 0,
         theme
+      );
+    }
+
+    // Iconic Green Yoshi Companion following behind Mario!
+    if (this.yoshi) {
+      drawYoshiCompanion(
+        ctx,
+        this.yoshi.x,
+        this.yoshi.footY - this.yoshi.hopOffset,
+        this.yoshi.facing,
+        this.yoshi.state,
+        this.yoshi.stridePhase,
+        this.animTime
       );
     }
 

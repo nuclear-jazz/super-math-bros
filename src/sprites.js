@@ -775,3 +775,177 @@ export function drawCoin(ctx, x, y, size = 18) {
   ctx.fillStyle = COLORS.goldDark;
   ctx.fillRect(x + size - 5, y + 4, 3, size - 4);
 }
+
+// ==================== ICONIC GREEN YOSHI COMPANION SPRITES ====================
+
+const YOSHI_COMPANION_PALETTE = {
+  K: '#141420',
+  G: '#32c838',
+  H: '#78f068',
+  D: '#1a8824',
+  W: '#fcfcfc',
+  C: '#dce8dc',
+  R: '#e42820',
+  O: '#f88c1c',
+};
+
+const YOSHI_COMPANION_FRAMES = {
+  idle: [
+    '........KKKK............',
+    '.......KWWWWKK..........',
+    '......KWWKWKWWK.........',
+    '.....KKWWKWKWWKKK.......',
+    '....KRRKWWWWWWGGGGK.....',
+    '...KRRKGGWWWWGGHHGGK....',
+    '....KKGGGGGGGGGHHHGGK...',
+    '...KRRKGGGGGGGGGGGGGGK..',
+    '....KKGGGWWWWWWWWGGGGK..',
+    '...KRRKGGWWWWWWWWWWKK...',
+    '....KKKGGWWWWWWWWWCK....',
+    '....KWWKGGWWWWWWWK......',
+    '...KRRRRKGGGGWWWK.......',
+    '..KRRRRRKGGGGWWWK.......',
+    '..KWWWWWGGGGGGWWK.......',
+    '.KGGGGGGGGGGGGWWK.......',
+    'KGGGGGDDGGGGGGWWK.......',
+    '.KKKKDDDGGGGGGCK........',
+    '.....KKDDDDGGKK.........',
+    '......KOOOKKOOOK........',
+    '.....KOOOOKKOOOOK.......',
+    '.....KKKKK..KKKKK.......',
+  ],
+  walk1: [
+    '........KKKK............',
+    '.......KWWWWKK..........',
+    '......KWWKWKWWK.........',
+    '.....KKWWKWKWWKKK.......',
+    '....KRRKWWWWWWGGGGK.....',
+    '...KRRKGGWWWWGGHHGGK....',
+    '....KKGGGGGGGGGHHHGGK...',
+    '...KRRKGGGGGGGGGGGGGGK..',
+    '....KKGGGWWWWWWWWGGGGK..',
+    '...KRRKGGWWWWWWWWWWKK...',
+    '....KKKGGWWWWWWWWWCK....',
+    '....KWWKGGWWWWWWWK......',
+    '...KRRRRKGGGGWWWK.......',
+    '..KRRRRRKGGGGWWWK.......',
+    '..KWWWWWGGGGGGWWK.......',
+    '.KGGGGGGGGGGGGWWK.......',
+    'KGGGGGDDGGGGGGWWK.......',
+    '.KKKKDDDGGGGGGCK........',
+    '....KKDDDDDGGGKK........',
+    '...KOOOK...KOOOK........',
+    '..KOOOOK....KOOOOK......',
+    '..KKKKK.....KKKKK.......',
+  ],
+  walk2: [
+    '........................',
+    '........KKKK............',
+    '.......KWWWWKK..........',
+    '......KWWKWKWWK.........',
+    '.....KKWWKWKWWKKK.......',
+    '....KRRKWWWWWWGGGGK.....',
+    '...KRRKGGWWWWGGHHGGK....',
+    '....KKGGGGGGGGGHHHGGK...',
+    '...KRRKGGGGGGGGGGGGGGK..',
+    '....KKGGGWWWWWWWWGGGGK..',
+    '...KRRKGGWWWWWWWWWWKK...',
+    '....KKKGGWWWWWWWWWCK....',
+    '....KWWKGGWWWWWWWK......',
+    '...KRRRRKGGGGWWWK.......',
+    '..KRRRRRKGGGGWWWK.......',
+    '..KWWWWWGGGGGGWWK.......',
+    '.KGGGGGGGGGGGGWWK.......',
+    'KGGGGGDDGGGGGGWWK.......',
+    '.KKKKDDDGGGGGGCK........',
+    '.....KKDDDDGGKK.........',
+    '......KOOOKKOOOK........',
+    '......KKKKKKKKKK........',
+  ],
+  jump: [
+    '........KKKK............',
+    '.......KWWWWKK..........',
+    '......KWWKWKWWK.........',
+    '.....KKWWKWKWWKKK.......',
+    '....KRRKWWWWWWGGGGK.....',
+    '...KRRKGGWWWWGGHHGGK....',
+    '....KKGGGGGGGGGHHHGGK...',
+    '...KRRKGGGGGGGGGGGGGGK..',
+    '....KKGGGWWWWWWWWGGGGK..',
+    '...KRRKGGWWWWWWWWWWKK...',
+    '....KKKGGWWWWWWWWWCK....',
+    '....KWWKGGWWWWWWWK......',
+    '...KRRRRKGGGGWWWK.......',
+    '..KRRRRRKGGGGWWWK.......',
+    '..KWWWWWGGGGGGWWK.......',
+    '.KGGGGGGGGGGGGWWK.......',
+    'KGGGGGDDGGGGGGWWK.......',
+    '.KKKKDDDGGGGGGCK........',
+    '....KKDDDDGGKK..........',
+    '...KOOOK..KOOOK.........',
+    '...KKKK...KOOOOK........',
+    '..........KKKKK.........',
+  ],
+  cheer: [
+    '........KKKK............',
+    '.......KWWWWKK..........',
+    '......KWWKKKWWK.........',
+    '.....KKWKWKWKWKKK.......',
+    '....KRRKWWWWWWGGGGK.....',
+    '...KRRKGGWWWWGGHHGGK....',
+    '....KKGGGGGGGGGHHHGGK...',
+    '...KRRKGGGGGGGGGGGGGGK..',
+    '....KKGGGWWWWWWWWWGGGK..',
+    '...KRRKGGWWWWWWWWWWWK...',
+    '....KKKGGWWWWWWWWWWCK...',
+    '....KWWKGGWWWWWWWWCK....',
+    '...KRRRRKGGGGWWWWWK.....',
+    '..KRRRRRKGGGGWWWWK......',
+    '..KWWWWWGGGGGGWWK.......',
+    '.KGGGGGGGGGGGGWWK.......',
+    'KGGGGGDDGGGGGGWWK.......',
+    '.KKKKDDDGGGGGGCK........',
+    '.....KKDDDDGGKK.........',
+    '......KOOOKKOOOK........',
+    '.....KOOOOKKOOOOK.......',
+    '.....KKKKK..KKKKK.......',
+  ],
+};
+
+export const YOSHI_COMPANION_W = 24 * 1.8; // ~43px
+export const YOSHI_COMPANION_H = 22 * 1.8; // ~40px
+
+export function drawYoshiCompanion(ctx, x, footY, facing = 1, state = 'idle', stridePhase = 0, animTime = 0) {
+  let frameKey = 'idle';
+  if (state === 'cheer') {
+    frameKey = 'cheer';
+  } else if (state === 'jump') {
+    frameKey = 'jump';
+  } else if (state === 'walk') {
+    frameKey = Math.floor(stridePhase) % 2 === 0 ? 'walk1' : 'walk2';
+  }
+
+  const sprite = YOSHI_COMPANION_FRAMES[frameKey];
+  const scale = 1.8;
+  const idleBob = state === 'idle' ? Math.round(Math.sin(animTime * 4) * 1) : 0;
+  const drawX = Math.round(x);
+  const drawY = Math.round(footY - 22 * scale + idleBob);
+
+  ctx.save();
+  ctx.translate(drawX, drawY);
+  if (facing < 0) {
+    ctx.translate(24 * scale, 0);
+    ctx.scale(-1, 1);
+  }
+  for (let sy = 0; sy < sprite.length; sy++) {
+    const row = sprite[sy];
+    for (let sx = 0; sx < row.length; sx++) {
+      const ch = row[sx];
+      if (ch !== '.' && YOSHI_COMPANION_PALETTE[ch]) {
+        ctx.fillStyle = YOSHI_COMPANION_PALETTE[ch];
+        ctx.fillRect(Math.floor(sx * scale), Math.floor(sy * scale), Math.ceil(scale), Math.ceil(scale));
+      }
+    }
+  }
+  ctx.restore();
+}

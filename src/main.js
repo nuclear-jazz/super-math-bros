@@ -115,7 +115,7 @@ function renderVictory(summary) {
 function applyTranslations() {
   const s = t(currentLang);
   document.documentElement.lang = currentLang;
-  document.title = `${s.gameTitle} — v0.4.0`;
+  document.title = `${s.gameTitle} — v0.5.0`;
 
   uiTitle.textContent = s.gameTitle;
   uiSubtitle.textContent = s.subtitle;
