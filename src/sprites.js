@@ -978,6 +978,36 @@ const CRITTER_GOOMBA = [
   '.KKKKK....KKK...',
 ];
 
+const CRITTER_GOOMBA_HUGE_EYES = [
+  '..WWWW..WWWW....',
+  '.WWKKWWWWKKWW...',
+  '.WWKKWWWWKKWW...',
+  '.WWWWWWWWWWWW...',
+  '..WWWWBBBBWW....',
+  'BBBBBBBBBBBBBB..',
+  'BBBBBBBBBBBBBB..',
+  '.BBBBLLLLBBBB...',
+  '...LLPPPPPL.....',
+  '...LLLLLLLL.....',
+  '..KKKK..KKKK....',
+  '.KKKKK..KKKKK...',
+];
+
+const CRITTER_GOOMBA_WIGGLE = [
+  '................',
+  '................',
+  '..BBBBBBBBBB....',
+  '.BBBBBBBBBBBB...',
+  'BBKWWBBBBWWKBB..',
+  'BBBWWBBBBWWBBB..',
+  'BBBBBBBBBBBBBB..',
+  'BBBBBLLLLBBBBB..',
+  '..LLLLLLLLLL....',
+  '..LLLLLLLLLL....',
+  '.KKKKK..KKKKK...',
+  '.KKKKK..KKKKK...',
+];
+
 const CRITTER_KOOPA = [
   '..YYYY..........',
   '.YWKYYY.........',
@@ -992,21 +1022,46 @@ const CRITTER_KOOPA = [
   '..OOO....OOO....',
 ];
 
-export function drawAnswerCritter(ctx, x, y, kind = 'goomba', facing = -1, animTime = 0, state = 'idle', label = '') {
+const CRITTER_KOOPA_HUGE_EYES = [
+  'WWWWWW..........',
+  'WWKKWW..........',
+  'WWKKWW...SSSS...',
+  'WWWWWW..SSHHSS..',
+  '..YYYY.SSWWWWSS.',
+  '...YYY.SSWWWWSS.',
+  '....YY.SSSSSSSS.',
+  '....YYYYSSSSSS..',
+  '.....YYYYYYYY...',
+  '...OO.....OO....',
+  '..OOO....OOO....',
+];
+
+export function drawAnswerCritter(ctx, x, y, kind = 'goomba', facing = -1, animTime = 0, state = 'idle', label = '', emote = 'normal', hopY = 0) {
   if (state === 'defeated') return;
   const isKoopa = kind === 'koopa';
-  const spr = isKoopa ? CRITTER_KOOPA : CRITTER_GOOMBA;
+  let spr = isKoopa ? CRITTER_KOOPA : CRITTER_GOOMBA;
+  if (emote === 'huge_eyes') {
+    spr = isKoopa ? CRITTER_KOOPA_HUGE_EYES : CRITTER_GOOMBA_HUGE_EYES;
+  } else if (emote === 'wiggle' && !isKoopa && Math.floor(animTime * 10) % 2 === 0) {
+    spr = CRITTER_GOOMBA_WIGGLE;
+  }
+
   const pal = isKoopa
     ? { Y: '#fcd844', W: '#fcfcfc', K: '#141420', S: '#20b430', H: '#78e880', O: '#f88c1c' }
-    : { B: '#a45418', L: '#e8bc84', K: '#141420', W: '#fcfcfc' };
+    : { B: '#a45418', L: '#e8bc84', K: '#141420', W: '#fcfcfc', P: '#f87094' };
   const scale = 2;
   const w = spr[0].length * scale;
   const h = spr.length * scale;
-  const bob = Math.abs(Math.sin(animTime * 8 + x * 0.05)) * 2;
+
+  // Silly in-place wiggle shimmy & stationary mini-hop (X position never drifts away!)
+  const wiggleX = emote === 'wiggle' ? Math.round(Math.sin(animTime * 22) * 3) : 0;
+  const squashY = emote === 'wiggle' ? Math.round(Math.abs(Math.sin(animTime * 12)) * 2) : 0;
+  const drawX = Math.round(x + wiggleX);
+  const drawY = Math.round(y - hopY + squashY);
 
   ctx.save();
   ctx.globalAlpha = state === 'wrong' ? 0.55 : 1;
-  ctx.translate(Math.round(x), Math.round(y - bob));
+  ctx.translate(drawX, drawY);
   if (facing > 0) {
     ctx.translate(w, 0);
     ctx.scale(-1, 1);
@@ -1022,12 +1077,22 @@ export function drawAnswerCritter(ctx, x, y, kind = 'goomba', facing = -1, animT
   }
   ctx.restore();
 
-  // Floating Answer Plaque above critter!
+  // Funny "!!" comic pop next to Huge Eyes!
+  if (emote === 'huge_eyes' && state === 'idle') {
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#141420';
+    ctx.fillText('!!', drawX + w + 2, drawY - 1);
+    ctx.fillStyle = '#fcd844';
+    ctx.fillText('!!', drawX + w + 1, drawY - 2);
+  }
+
+  // Floating Answer Plaque cleanly anchored above the standing monster!
   if (label && state !== 'defeated') {
     ctx.font = 'bold 13px "Courier New", monospace';
     const textW = Math.max(54, Math.ceil(ctx.measureText(label).width) + 14);
     const bx = Math.round(x + w / 2 - textW / 2);
-    const by = Math.round(y - 30);
+    const by = Math.round(y - 34);
     const bh = 22;
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillRect(bx + 2, by + 2, textW, bh);

@@ -101,13 +101,14 @@ export function buildWorldLevel(topic, difficulty, levelId = '1-1') {
             y: floorY - h,
             w: 32,
             h,
-            minX: laneCenter - 42,
-            maxX: laneCenter + 22,
-            vx: idx % 2 === 0 ? 34 : -34,
-            facing: idx % 2 === 0 ? 1 : -1,
+            facing: -1,
             choice,
             isCorrect: choice === task.correctAnswer,
             state: 'idle', // 'idle' | 'wrong' | 'defeated'
+            emote: 'normal', // 'normal' | 'huge_eyes' | 'wiggle' | 'mini_hop' | 'peek_turn'
+            emoteTimer: 0,
+            nextEmoteIn: 1.0 + idx * 0.9 + Math.random() * 1.4,
+            hopY: 0,
           };
         })
       : [];

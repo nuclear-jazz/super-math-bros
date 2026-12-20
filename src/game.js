@@ -659,25 +659,59 @@ export class MathBrosGame {
       }
     }
 
-    // Update Roaming Answer Critters & Stomp Detection!
+    // Update Stationary Expressive Answer Monsters & Forgiving Stomp Detection!
     for (const st of this.level.stations) {
       if (st.mode !== 'critters' || st.solved) continue;
       for (const cr of st.critters) {
         if (cr.state === 'defeated') continue;
-        cr.x += cr.vx * dt;
-        if (cr.x <= cr.minX) { cr.x = cr.minX; cr.vx = Math.abs(cr.vx); cr.facing = 1; }
-        if (cr.x >= cr.maxX) { cr.x = cr.maxX; cr.vx = -Math.abs(cr.vx); cr.facing = -1; }
+
+        // Dynamic surprise: pop HUGE GOOFY EYES when Mario jumps right overhead!
+        const marioOverhead = !p.onGround
+          && Math.abs((p.x + p.w / 2) - (cr.x + cr.w / 2)) < 64
+          && p.y + p.h < cr.y + 8;
+
+        if (marioOverhead && cr.state === 'idle') {
+          cr.emote = 'huge_eyes';
+          cr.emoteTimer = 0.45;
+          cr.hopY = 0;
+        } else if (cr.emoteTimer > 0) {
+          cr.emoteTimer -= dt;
+          if (cr.emote === 'mini_hop') {
+            const pHop = 1 - Math.max(0, cr.emoteTimer) / 0.55;
+            cr.hopY = Math.sin(pHop * Math.PI) * 12;
+          } else if (cr.emote === 'peek_turn') {
+            cr.facing = Math.floor(cr.emoteTimer * 5) % 2 === 0 ? 1 : -1;
+            cr.hopY = 0;
+          } else {
+            cr.hopY = 0;
+          }
+          if (cr.emoteTimer <= 0) {
+            cr.emote = 'normal';
+            cr.hopY = 0;
+            cr.facing = p.x < cr.x ? -1 : 1;
+            cr.nextEmoteIn = 1.6 + Math.random() * 2.4;
+          }
+        } else {
+          cr.hopY = 0;
+          cr.facing = p.x < cr.x ? -1 : 1;
+          cr.nextEmoteIn -= dt;
+          if (cr.nextEmoteIn <= 0) {
+            const gags = ['huge_eyes', 'wiggle', 'mini_hop', 'peek_turn', 'huge_eyes'];
+            cr.emote = gags[Math.floor(Math.random() * gags.length)];
+            cr.emoteTimer = cr.emote === 'mini_hop' ? 0.55 : (0.75 + Math.random() * 0.45);
+          }
+        }
 
         if (this._overlaps(p, cr) && cr.state !== 'wrong') {
-          const isStomp = p.vy > 30 && (p.y + p.h - cr.y) < 18;
+          // Generous kid-friendly stomp window on standing monsters!
+          const isStomp = p.vy >= -10 && (p.y + p.h - cr.y) < 24;
           if (isStomp) {
-            p.vy = -420; // Classic Mario bounce!
+            p.vy = -420;
             this._handleCritterAnswer(st, cr, 'stomp');
           } else if (p.hurtTimer <= 0) {
-            // Gentle bump away if Mario bumps sideways into a critter
-            p.vx = p.x < cr.x ? -200 : 200;
-            p.vy = -220;
-            p.hurtTimer = 0.55;
+            p.vx = p.x < cr.x ? -180 : 180;
+            p.vy = -210;
+            p.hurtTimer = 0.5;
             audio.playBump();
           }
         }
@@ -1273,7 +1307,7 @@ export class MathBrosGame {
         drawQuestionBlock(ctx, blk.x, Math.round(blk.y + blk.bumpY), this.animTime, blk.state, blk.choice);
       }
       for (const cr of st.critters) {
-        drawAnswerCritter(ctx, cr.x, cr.y, cr.kind, cr.facing, this.animTime, cr.state, cr.choice);
+        drawAnswerCritter(ctx, cr.x, cr.y, cr.kind, cr.facing, this.animTime, cr.state, cr.choice, cr.emote, cr.hopY || 0);
       }
 
       if (!st.solved) {

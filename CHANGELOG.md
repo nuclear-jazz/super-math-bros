@@ -3,6 +3,12 @@
 All notable changes to **Super Mathe Bros** are documented in this file.
 Every version is tagged in Git (`vX.Y.Z`) and archived as a standalone playable snapshot under `releases/vX.Y.Z/`.
 
+## [0.7.0] - 2026-12-20
+### Changed
+- **Kid-Friendly Stationary Expressive Answer Monsters (`src/sprites.js`, `src/level.js`, `src/game.js`)**:
+  - Answer Goombas and Koopas now stay cleanly **standing in place** (no horizontal roaming) with a generous stomp window, making stomping or Yoshi-gulping easy and frustration-free for kids.
+  - Added comical randomized idle reactions right on the spot: **Huge Goofy Eyes** (complete with `"!!"` comic pop—also triggered automatically in funny surprise whenever Mario jumps overhead!), **squash-and-stretch wiggle dances**, **quick look-arounds**, and **cute stationary mini-hops**.
+
 ## [0.6.0] - 2026-12-20
 ### Added
 - **World `1-4` Bowser Math Boss Fight**: Bowser (`BOWSER ♥♥♥`) now guards the Castle Axe bridge in `Welt 1-4`; solving the final 3 stations launches homing Star Fireballs that blast Bowser with screen shake before unlocking the Castle Axe.
