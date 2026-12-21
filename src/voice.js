@@ -146,6 +146,7 @@ class RosalinaVoice {
     this.echoEnabled = true;
     this.manifest = null;
     this.manifestPromise = null;
+    this.neuralApiAvailable = null;
     this.audioCtx = null;
     this.voiceInputNode = null;
     this.dryGain = null;
@@ -159,6 +160,22 @@ class RosalinaVoice {
     this.onSpeechEvent = null;
 
     this._loadManifest();
+    this._probeNeuralApi();
+  }
+
+  _probeNeuralApi() {
+    if (typeof window !== 'undefined' && window.location && window.location.hostname.endsWith('.github.io')) {
+      this.neuralApiAvailable = false;
+      return;
+    }
+    fetch('./api/tts/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        this.neuralApiAvailable = Boolean(data && data.neural);
+      })
+      .catch(() => {
+        this.neuralApiAvailable = false;
+      });
   }
 
   _loadManifest() {
@@ -354,10 +371,9 @@ class RosalinaVoice {
   }
 
   prefetchTask(task, lang = 'de') {
-    if (!task || !this.enabled) return;
+    if (!task || !this.enabled || this.neuralApiAvailable === false) return;
     const { url } = this._buildTaskSpeechUrl(task, lang);
     if (this.bufferCache.has(url)) return;
-    // Warm server cache in background (decode lazily when AudioContext exists)
     fetch(url).catch(() => {});
   }
 
@@ -395,9 +411,14 @@ class RosalinaVoice {
 
     this.cancel();
     const seq = this.playSeq;
+    if (this.neuralApiAvailable === false) {
+      this._fallbackSpeechSynthesis(full, key);
+      return;
+    }
     try {
       await this._playUrlWithCosmicReverb(url, seq);
     } catch (_) {
+      this.neuralApiAvailable = false;
       if (seq === this.playSeq) {
         this._fallbackSpeechSynthesis(full, key);
       }
