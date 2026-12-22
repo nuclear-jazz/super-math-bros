@@ -3,6 +3,14 @@
 All notable changes to **Super Mathe Bros** are documented in this file.
 Every version is tagged in Git (`vX.Y.Z`) and archived as a standalone playable snapshot under `releases/vX.Y.Z/`.
 
+## [0.9.0] - 2026-12-22
+### Added
+- **Mobile Portrait & Landscape Optimization (`index.html`, `styles.css`, `src/main.js`)** *(Desktop/Laptop UI stays 100% unchanged)*:
+  - **Portrait Phone ("Game Boy" Layout):** Dedicated tactile touch control deck (`◀`, `▼`, `▶`, `👅`, `SPRING`) positioned cleanly **below** the unobstructed 16:9 game canvas (zero overlap on Mario, Yoshi, or the ground) paired with a compact 2-row top HUD.
+  - **Landscape Phone ("Nintendo Switch" Full-Fit Layout):** Full `100dvh` flex viewport with an ultra-slim 1-row top HUD (`~40px`), `object-fit: contain` canvas so the entire ground, Mario, Yoshi, and `?`-blocks are always 100% visible with zero vertical clipping, plus compact translucent corner touch controls respecting safe-area insets.
+  - **Collapsible Mobile Options Drawer (`⚙`):** Houses Live Difficulty (`LEICHT | MITTEL | SCHWER`), Voice/Echo/Music/SFX toggles, `DE / EN`, `TOUCH`, and `MENÜ` cleanly on mobile (pausing gameplay while open), plus quick `♪` read button on the HUD.
+  - **Mobile Start Screen & Touch Polish:** Responsive mobile Start Screen layout + `touch-action: manipulation` preventing accidental double-tap zoom.
+
 ## [0.8.0] - 2026-12-20
 ### Added
 - **One-Way Floating Cloud Platforms for Answer Monsters (`src/sprites.js`, `src/level.js`, `src/game.js`)**:

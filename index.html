@@ -2,8 +2,8 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Super Mathe Bros — v0.8.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Super Mathe Bros — v0.9.0</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -14,7 +14,7 @@
 
       <div class="start-top-bar">
         <div class="start-left-badges">
-          <span class="version-badge" id="start-version">v0.8.0</span>
+          <span class="version-badge" id="start-version">v0.9.0</span>
           <span class="coin-bank-badge" id="start-coin-bank">🪙 20</span>
         </div>
         <div class="world-stars-strip" id="world-stars-strip" aria-label="World Star Ratings"></div>
@@ -93,7 +93,11 @@
             <div class="hud-task-prompt" id="hud-task-prompt">1 m = ? cm</div>
           </div>
 
-          <div class="hud-right">
+          <div class="hud-right" id="hud-options-drawer">
+            <div class="drawer-header">
+              <span id="drawer-title">OPTIONEN</span>
+              <button class="hud-tool-btn drawer-close-btn" id="btn-drawer-close">✕</button>
+            </div>
             <div class="live-diff-row" role="group" aria-label="Live Difficulty">
               <span class="live-diff-caption" id="hud-diff-label">STUFE:</span>
               <button class="hud-pill diff-pill easy" data-live-diff="easy">LEICHT</button>
@@ -110,8 +114,13 @@
               <button class="hud-tool-btn" id="btn-hud-touch">TOUCH</button>
               <button class="hud-tool-btn" id="btn-hud-sound">TON AN</button>
               <button class="hud-tool-btn" id="btn-hud-menu">MENÜ</button>
-              <span class="hud-ver">v0.8.0</span>
+              <span class="hud-ver">v0.9.0</span>
             </div>
+          </div>
+
+          <div class="mobile-hud-quick">
+            <button class="hud-tool-btn voice-read-btn" id="btn-mobile-read" aria-label="Read task">♪</button>
+            <button class="hud-tool-btn" id="btn-mobile-opts" aria-label="Options">⚙</button>
           </div>
         </header>
 
@@ -119,18 +128,6 @@
           <canvas id="game-canvas" width="960" height="540"></canvas>
 
           <div id="feedback-banner" class="feedback-banner hidden"></div>
-
-          <div id="touch-controls" class="touch-controls hidden">
-            <div class="touch-dpad">
-              <button class="touch-btn" id="touch-left" aria-label="Left">◀</button>
-              <button class="touch-btn" id="touch-down" aria-label="Down">▼</button>
-              <button class="touch-btn" id="touch-right" aria-label="Right">▶</button>
-            </div>
-            <div class="touch-actions">
-              <button class="touch-btn touch-yoshi" id="touch-yoshi">👅</button>
-              <button class="touch-btn touch-jump" id="touch-jump">SPRING</button>
-            </div>
-          </div>
 
           <div id="victory-overlay" class="victory-overlay hidden">
             <div class="victory-card">
@@ -161,6 +158,18 @@
                 <button class="pixel-btn topic-btn" id="btn-back-menu">ZUM STARTMENÜ</button>
               </div>
             </div>
+          </div>
+        </div>
+
+        <div id="touch-controls" class="touch-controls hidden">
+          <div class="touch-dpad">
+            <button class="touch-btn" id="touch-left" aria-label="Left">◀</button>
+            <button class="touch-btn" id="touch-down" aria-label="Down">▼</button>
+            <button class="touch-btn" id="touch-right" aria-label="Right">▶</button>
+          </div>
+          <div class="touch-actions">
+            <button class="touch-btn touch-yoshi" id="touch-yoshi" aria-label="Yoshi">👅</button>
+            <button class="touch-btn touch-jump" id="touch-jump">SPRING</button>
           </div>
         </div>
       </div>

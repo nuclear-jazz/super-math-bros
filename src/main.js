@@ -67,6 +67,11 @@ const btnHudLang = document.getElementById('btn-hud-lang');
 const btnHudTouch = document.getElementById('btn-hud-touch');
 const btnHudSound = document.getElementById('btn-hud-sound');
 const btnHudMenu = document.getElementById('btn-hud-menu');
+const hudOptionsDrawer = document.getElementById('hud-options-drawer');
+const drawerTitle = document.getElementById('drawer-title');
+const btnDrawerClose = document.getElementById('btn-drawer-close');
+const btnMobileRead = document.getElementById('btn-mobile-read');
+const btnMobileOpts = document.getElementById('btn-mobile-opts');
 
 const feedbackBanner = document.getElementById('feedback-banner');
 const touchControls = document.getElementById('touch-controls');
@@ -196,7 +201,7 @@ function renderVictory(summary) {
 function applyTranslations() {
   const s = t(currentLang);
   document.documentElement.lang = currentLang;
-  document.title = `${s.gameTitle} — v0.8.0`;
+  document.title = `${s.gameTitle} — v0.9.0`;
 
   uiTitle.textContent = s.gameTitle;
   uiSubtitle.textContent = s.subtitle;
@@ -239,6 +244,7 @@ function applyTranslations() {
   btnHudTouch.textContent = s.hud.touch;
   btnHudSound.textContent = audio.isMuted() ? s.hud.soundOff : s.hud.soundOn;
   btnHudMenu.textContent = s.hud.menu;
+  if (drawerTitle) drawerTitle.textContent = currentLang === 'de' ? 'OPTIONEN' : 'OPTIONS';
   touchJump.textContent = s.hud.jumpBtn;
 
   document.querySelectorAll('.diff-pill[data-live-diff]').forEach((pill) => {
@@ -469,8 +475,15 @@ function switchLanguage(lang) {
   audio.playSwitch();
 }
 
+function setMobileDrawerOpen(open) {
+  if (!hudOptionsDrawer) return;
+  hudOptionsDrawer.classList.toggle('drawer-open', open);
+  game.paused = open;
+}
+
 function launchFreshAdventure() {
   if (startScene) startScene.stop();
+  setMobileDrawerOpen(false);
   currentLevelId = '1-1';
   lastVictorySummary = null;
   victoryOverlay.classList.add('hidden');
@@ -502,6 +515,7 @@ function launchNextWorld() {
 }
 
 function returnToMenu() {
+  setMobileDrawerOpen(false);
   game.stop();
   lastVictorySummary = null;
   victoryOverlay.classList.add('hidden');
@@ -665,6 +679,22 @@ btnHudSound.addEventListener('click', () => {
   btnHudSound.blur();
 });
 btnHudMenu.addEventListener('click', returnToMenu);
+if (btnMobileRead) {
+  btnMobileRead.addEventListener('click', () => {
+    game.readCurrentTask();
+    btnMobileRead.blur();
+  });
+}
+if (btnMobileOpts) {
+  btnMobileOpts.addEventListener('click', () => {
+    const isOpen = hudOptionsDrawer && hudOptionsDrawer.classList.contains('drawer-open');
+    setMobileDrawerOpen(!isOpen);
+    btnMobileOpts.blur();
+  });
+}
+if (btnDrawerClose) {
+  btnDrawerClose.addEventListener('click', () => setMobileDrawerOpen(false));
+}
 btnNextWorld.addEventListener('click', launchNextWorld);
 btnPlayAgain.addEventListener('click', launchFreshAdventure);
 btnBackMenu.addEventListener('click', returnToMenu);
@@ -735,11 +765,27 @@ if (touchYoshi) {
   });
 }
 
-if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
-  touchVisible = true;
-  touchControls.classList.remove('hidden');
-  btnHudTouch.classList.add('active');
+function syncAutoTouchControls() {
+  const isTouchOrPhone = (window.matchMedia && (
+    window.matchMedia('(pointer: coarse)').matches
+    || window.matchMedia('(max-width: 900px)').matches
+    || window.matchMedia('(max-height: 540px)').matches
+  ));
+  if (isTouchOrPhone && !touchVisible) {
+    touchVisible = true;
+    touchControls.classList.remove('hidden');
+    btnHudTouch.classList.add('active');
+  }
 }
+
+syncAutoTouchControls();
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 900 && window.innerHeight > 540) {
+    setMobileDrawerOpen(false);
+  } else {
+    syncAutoTouchControls();
+  }
+});
 
 applyTranslations();
 if (startScene) {
