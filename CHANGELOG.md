@@ -3,6 +3,11 @@
 All notable changes to **Super Mathe Bros** are documented in this file.
 Every version is tagged in Git (`vX.Y.Z`) and archived as a standalone playable snapshot under `releases/vX.Y.Z/`.
 
+## [0.9.1] - 2026-12-22
+### Fixed & Improved
+- **Unstretched Portrait Start Screen (`src/startScene.js`, `styles.css`)**: Replaced vertical stretching of the widescreen Start Screen canvas on portrait phones with a responsive `480×196` square-pixel portrait stage anchored cleanly at the bottom above the footer, keeping Mario, Yoshi, the warp pipe, and all 7 villains crisp and properly proportioned.
+- **Much Bigger, High-Contrast Answer Blocks & Numbers (`src/sprites.js`)**: Enlarged `?`-blocks visually (`40×40` chunky blocks with `24px` `?`) and doubled answer plaque readability (`36px` tall signs with bold `23px` / `19px` numerals and crisp borders) above both `?`-blocks and cloud-standing Answer Monsters so numbers are effortless to read on phones and laptops alike.
+
 ## [0.9.0] - 2026-12-22
 ### Added
 - **Mobile Portrait & Landscape Optimization (`index.html`, `styles.css`, `src/main.js`)** *(Desktop/Laptop UI stays 100% unchanged)*:

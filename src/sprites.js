@@ -347,55 +347,63 @@ export function drawQuestionBlock(ctx, x, y, animTime, state = 'idle', label = '
     symbol = '•';
   }
 
+  // Chunky 40x40 crisp visual block centered on 32x32 physics tile for great mobile readability!
+  const s = 40;
+  const rx = Math.round(x - 4);
+  const ry = Math.round(y - 4);
+
   ctx.fillStyle = COLORS.black;
-  ctx.fillRect(x, y, TILE, TILE);
+  ctx.fillRect(rx, ry, s, s);
   ctx.fillStyle = fill;
-  ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+  ctx.fillRect(rx + 3, ry + 3, s - 6, s - 6);
   ctx.fillStyle = hi;
-  ctx.fillRect(x + 2, y + 2, TILE - 4, 3);
-  ctx.fillRect(x + 2, y + 2, 3, TILE - 4);
+  ctx.fillRect(rx + 3, ry + 3, s - 6, 3);
+  ctx.fillRect(rx + 3, ry + 3, 3, s - 6);
   ctx.fillStyle = shade;
-  ctx.fillRect(x + 2, y + TILE - 5, TILE - 4, 3);
-  ctx.fillRect(x + TILE - 5, y + 2, 3, TILE - 4);
+  ctx.fillRect(rx + 3, ry + s - 6, s - 6, 3);
+  ctx.fillRect(rx + s - 6, ry + 3, 3, s - 6);
 
   ctx.fillStyle = COLORS.black;
-  ctx.fillRect(x + 5, y + 5, 2, 2);
-  ctx.fillRect(x + TILE - 7, y + 5, 2, 2);
-  ctx.fillRect(x + 5, y + TILE - 7, 2, 2);
-  ctx.fillRect(x + TILE - 7, y + TILE - 7, 2, 2);
+  ctx.fillRect(rx + 6, ry + 6, 3, 3);
+  ctx.fillRect(rx + s - 9, ry + 6, 3, 3);
+  ctx.fillRect(rx + 6, ry + s - 9, 3, 3);
+  ctx.fillRect(rx + s - 9, ry + s - 9, 3, 3);
 
-  ctx.font = 'bold 18px "Courier New", monospace';
+  ctx.font = 'bold 24px "Courier New", monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = COLORS.black;
-  ctx.fillText(symbol, x + TILE / 2 + 1, y + TILE / 2 + 2);
+  ctx.fillText(symbol, rx + s / 2 + 2, ry + s / 2 + 2);
   ctx.fillStyle = COLORS.white;
-  ctx.fillText(symbol, x + TILE / 2, y + TILE / 2 + 1);
+  ctx.fillText(symbol, rx + s / 2, ry + s / 2 + 1);
 
   if (label) {
-    ctx.font = 'bold 13px "Courier New", monospace';
-    const textW = Math.max(54, Math.ceil(ctx.measureText(label).width) + 14);
+    const fontSize = label.length > 6 ? 19 : 23;
+    ctx.font = `900 ${fontSize}px "Courier New", monospace`;
+    const textW = Math.min(118, Math.max(72, Math.ceil(ctx.measureText(label).width) + 20));
     const bx = Math.round(x + TILE / 2 - textW / 2);
-    const by = Math.round(y - 28);
-    const bh = 22;
+    const by = Math.round(ry - 42);
+    const bh = 36;
 
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.fillRect(bx + 2, by + 2, textW, bh);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(bx + 3, by + 3, textW, bh);
 
     const borderC = state === 'correct' ? '#78ff98' : state === 'wrong' ? '#ff7878' : COLORS.gold;
-    const bgC = state === 'correct' ? '#167830' : state === 'wrong' ? '#7a2020' : '#141d42';
+    const bgC = state === 'correct' ? '#167830' : state === 'wrong' ? '#7a2020' : '#0f183a';
     ctx.fillStyle = borderC;
     ctx.fillRect(bx, by, textW, bh);
     ctx.fillStyle = bgC;
-    ctx.fillRect(bx + 2, by + 2, textW - 4, bh - 4);
+    ctx.fillRect(bx + 3, by + 3, textW - 6, bh - 6);
 
     ctx.fillStyle = borderC;
-    ctx.fillRect(x + TILE / 2 - 3, by + bh, 6, 3);
+    ctx.fillRect(x + TILE / 2 - 4, by + bh, 8, 4);
 
-    ctx.fillStyle = COLORS.white;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, x + TILE / 2, by + bh / 2 + 1);
+    ctx.fillStyle = '#080c1c';
+    ctx.fillText(label, x + TILE / 2 + 1, by + bh / 2 + 2, textW - 10);
+    ctx.fillStyle = COLORS.white;
+    ctx.fillText(label, x + TILE / 2, by + bh / 2 + 1, textW - 10);
   }
 }
 
@@ -1117,25 +1125,28 @@ export function drawAnswerCritter(ctx, x, y, kind = 'goomba', facing = -1, animT
     ctx.fillText('!!', drawX + w + 1, drawY - 2);
   }
 
-  // Floating Answer Plaque cleanly anchored above the standing monster!
+  // Large, crisp Floating Answer Plaque cleanly anchored above the standing monster!
   if (label && state !== 'defeated') {
-    ctx.font = 'bold 13px "Courier New", monospace';
-    const textW = Math.max(54, Math.ceil(ctx.measureText(label).width) + 14);
+    const fontSize = label.length > 6 ? 19 : 23;
+    ctx.font = `900 ${fontSize}px "Courier New", monospace`;
+    const textW = Math.min(118, Math.max(72, Math.ceil(ctx.measureText(label).width) + 20));
     const bx = Math.round(x + w / 2 - textW / 2);
-    const by = Math.round(y - 34);
-    const bh = 22;
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.fillRect(bx + 2, by + 2, textW, bh);
+    const by = Math.round(y - 46);
+    const bh = 36;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(bx + 3, by + 3, textW, bh);
     const borderC = state === 'wrong' ? '#ff7878' : '#78f098';
-    const bgC = state === 'wrong' ? '#7a2020' : '#142644';
+    const bgC = state === 'wrong' ? '#7a2020' : '#0f203d';
     ctx.fillStyle = borderC;
     ctx.fillRect(bx, by, textW, bh);
     ctx.fillStyle = bgC;
-    ctx.fillRect(bx + 2, by + 2, textW - 4, bh - 4);
-    ctx.fillStyle = COLORS.white;
+    ctx.fillRect(bx + 3, by + 3, textW - 6, bh - 6);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, x + w / 2, by + bh / 2 + 1);
+    ctx.fillStyle = '#080c1c';
+    ctx.fillText(label, x + w / 2 + 1, by + bh / 2 + 2, textW - 10);
+    ctx.fillStyle = COLORS.white;
+    ctx.fillText(label, x + w / 2, by + bh / 2 + 1, textW - 10);
   }
 }
 

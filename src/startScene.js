@@ -7,19 +7,10 @@
 import { TILE, drawCloud, drawHill, drawBush, drawGroundTile, drawPipe } from './sprites.js';
 import { getHeroSkinPalette, getYoshiPalette } from './storage.js';
 
-const SCENE_W = 1088;
-const SCENE_H = 660;
-const GROUND_Y = SCENE_H - TILE * 2; // 596
-const PIPE_X = SCENE_W - 118;
-const PIPE_H = 74;
-
-const MARIO_X = 46;
-const MARIO_SCALE = 3; // 16x16 * 3 = 48px tall
-const MARIO_Y = GROUND_Y - 16 * MARIO_SCALE;
-
-const YOSHI_X = 114;
-const YOSHI_SCALE = 3; // 24x22 * 3 = 72x66px crisp iconic Yoshi!
-const YOSHI_Y = GROUND_Y - 22 * YOSHI_SCALE;
+const DESKTOP_W = 1088;
+const DESKTOP_H = 660;
+const PORTRAIT_W = 480;
+const PORTRAIT_H = 196;
 
 const VILLAIN_TYPES = [
   'goomba',
@@ -411,6 +402,19 @@ export class StartScreenScene {
     this.lastTs = 0;
     this.animTime = 0;
 
+    // Responsive layout metrics (no stretching on portrait phones!)
+    this.compact = false;
+    this.sceneW = DESKTOP_W;
+    this.sceneH = DESKTOP_H;
+    this.groundY = DESKTOP_H - TILE * 2;
+    this.pipeX = DESKTOP_W - 118;
+    this.pipeH = 74;
+    this.spriteScale = 3;
+    this.marioX = 46;
+    this.marioY = this.groundY - 16 * 3;
+    this.yoshiX = 114;
+    this.yoshiY = this.groundY - 22 * 3;
+
     // Strictly at most 1 villain on screen at a time!
     this.enemy = null;
     this.lastVillainType = '';
@@ -420,7 +424,7 @@ export class StartScreenScene {
     this.yoshi = {
       state: 'idle', // 'idle' | 'extend' | 'retract' | 'gulp'
       tongueLen: 0,
-      closeRange: 64, // Close range ONLY — enemy walks right up in front of Yoshi!
+      closeRange: 64,
       gulpTimer: 0,
       hopOffset: 0,
     };
@@ -434,6 +438,62 @@ export class StartScreenScene {
 
     this.sparkles = [];
     this.popText = null;
+    this._syncLayout();
+    window.addEventListener('resize', () => this._syncLayout());
+  }
+
+  _syncLayout() {
+    const isPortraitPhone = window.innerWidth <= 900 && window.innerHeight > window.innerWidth;
+    if (isPortraitPhone === this.compact && this.canvas.width === (isPortraitPhone ? PORTRAIT_W : DESKTOP_W)) {
+      return;
+    }
+    this.compact = isPortraitPhone;
+    if (isPortraitPhone) {
+      this.sceneW = PORTRAIT_W;
+      this.sceneH = PORTRAIT_H;
+      this.canvas.width = PORTRAIT_W;
+      this.canvas.height = PORTRAIT_H;
+      this.groundY = PORTRAIT_H - 42;
+      this.pipeX = PORTRAIT_W - 76;
+      this.pipeH = 58;
+      this.spriteScale = 2;
+      this.marioX = 20;
+      this.marioY = this.groundY - 16 * 2;
+      this.yoshiX = 64;
+      this.yoshiY = this.groundY - 22 * 2;
+      this.yoshi.closeRange = 46;
+      this.clouds = [
+        { x: 24, y: 16, puffs: 2, speed: 10 },
+        { x: 220, y: 12, puffs: 2, speed: 8 },
+        { x: 380, y: 24, puffs: 2, speed: 11 },
+      ];
+    } else {
+      this.sceneW = DESKTOP_W;
+      this.sceneH = DESKTOP_H;
+      this.canvas.width = DESKTOP_W;
+      this.canvas.height = DESKTOP_H;
+      this.groundY = DESKTOP_H - TILE * 2;
+      this.pipeX = DESKTOP_W - 118;
+      this.pipeH = 74;
+      this.spriteScale = 3;
+      this.marioX = 46;
+      this.marioY = this.groundY - 16 * 3;
+      this.yoshiX = 114;
+      this.yoshiY = this.groundY - 22 * 3;
+      this.yoshi.closeRange = 64;
+      this.clouds = [
+        { x: 44, y: 42, puffs: 3, speed: 12 },
+        { x: 370, y: 26, puffs: 2, speed: 9 },
+        { x: 740, y: 48, puffs: 3, speed: 14 },
+        { x: 960, y: 84, puffs: 2, speed: 10 },
+      ];
+    }
+    this.ctx.imageSmoothingEnabled = false;
+    this.enemy = null;
+    this.yoshi.state = 'idle';
+    this.yoshi.tongueLen = 0;
+    this.yoshi.hopOffset = 0;
+    this.spawnTimer = 0.9;
   }
 
   setLanguage(lang) {
@@ -465,9 +525,11 @@ export class StartScreenScene {
   _spawnRandomVillain() {
     const type = this._pickRandomVillainType();
     const spec = VILLAIN_SPRITES[type];
-    const h = spec.frames[0].length * 3;
-    const w = spec.frames[0][0].length * 3;
+    const sc = this.spriteScale;
+    const h = spec.frames[0].length * sc;
+    const w = spec.frames[0][0].length * sc;
     const entryMode = Math.random() < 0.55 ? 'pipe' : 'fall';
+    const spdScale = this.compact ? 0.72 : 1;
 
     if (entryMode === 'pipe') {
       this.enemy = {
@@ -475,16 +537,16 @@ export class StartScreenScene {
         w,
         h,
         phase: 'pipe_rise',
-        x: PIPE_X + 24 - w / 2,
-        y: GROUND_Y - PIPE_H + 6,
-        targetPipeTopY: GROUND_Y - PIPE_H - h,
+        x: this.pipeX + 24 - w / 2,
+        y: this.groundY - this.pipeH + 6,
+        targetPipeTopY: this.groundY - this.pipeH - h,
         vx: 0,
         vy: 0,
-        speed: type === 'boo' ? 112 : (96 + Math.random() * 26),
+        speed: (type === 'boo' ? 112 : (96 + Math.random() * 26)) * spdScale,
         floatSeed: Math.random() * 6,
       };
     } else {
-      const dropX = SCENE_W - 230 + Math.random() * 110;
+      const dropX = this.sceneW - (this.compact ? 140 : 230) + Math.random() * (this.compact ? 60 : 110);
       this.enemy = {
         type,
         w,
@@ -492,10 +554,10 @@ export class StartScreenScene {
         phase: 'fall',
         x: dropX,
         y: -h - 10,
-        vx: -28,
+        vx: -24 * spdScale,
         vy: 0,
         bounces: 0,
-        speed: type === 'boo' ? 112 : (96 + Math.random() * 26),
+        speed: (type === 'boo' ? 112 : (96 + Math.random() * 26)) * spdScale,
         floatSeed: Math.random() * 6,
       };
     }
@@ -531,7 +593,7 @@ export class StartScreenScene {
   _update(dt) {
     for (const cl of this.clouds) {
       cl.x += cl.speed * dt;
-      if (cl.x > SCENE_W + 40) cl.x = -120;
+      if (cl.x > this.sceneW + 40) cl.x = -120;
     }
 
     for (let i = this.sparkles.length - 1; i >= 0; i--) {
@@ -556,20 +618,21 @@ export class StartScreenScene {
       }
     }
 
-    const mouthX = YOSHI_X + 54;
-    const mouthY = YOSHI_Y + 30;
+    const sc = this.spriteScale;
+    const mouthX = this.yoshiX + 18 * sc;
+    const mouthY = this.yoshiY + 10 * sc;
     const e = this.enemy;
 
     if (e) {
-      const floorY = e.type === 'boo' ? GROUND_Y - e.h - 14 : GROUND_Y - e.h;
+      const floorY = e.type === 'boo' ? this.groundY - e.h - 10 : this.groundY - e.h;
 
       if (e.phase === 'pipe_rise') {
         e.y -= 64 * dt;
         if (e.y <= e.targetPipeTopY) {
           e.y = e.targetPipeTopY;
           e.phase = 'pipe_hop';
-          e.vx = -128;
-          e.vy = -210;
+          e.vx = this.compact ? -88 : -128;
+          e.vy = -195;
         }
       } else if (e.phase === 'pipe_hop') {
         e.x += e.vx * dt;
@@ -583,7 +646,7 @@ export class StartScreenScene {
       } else if (e.phase === 'fall') {
         e.x += e.vx * dt;
         if (e.type === 'boo') {
-          e.y += 185 * dt;
+          e.y += 170 * dt;
           if (e.y >= floorY) {
             e.y = floorY;
             e.phase = 'walk';
@@ -595,7 +658,7 @@ export class StartScreenScene {
             e.y = floorY;
             if (e.bounces < 1) {
               e.bounces += 1;
-              e.vy = -175;
+              e.vy = -165;
             } else {
               e.vy = 0;
               e.phase = 'walk';
@@ -605,7 +668,7 @@ export class StartScreenScene {
       } else if (e.phase === 'walk') {
         e.x -= e.speed * dt;
         if (e.type === 'boo') {
-          e.y = floorY + Math.sin(this.animTime * 4.5 + e.floatSeed) * 8;
+          e.y = floorY + Math.sin(this.animTime * 4.5 + e.floatSeed) * 6;
         }
         // Close-range eat trigger ONLY!
         if (this.yoshi.state === 'idle' && e.x <= mouthX + this.yoshi.closeRange && e.x > mouthX - 4) {
@@ -617,7 +680,7 @@ export class StartScreenScene {
 
     const y = this.yoshi;
     if (y.state === 'extend') {
-      y.tongueLen += 460 * dt;
+      y.tongueLen += 420 * dt;
       if (this.enemy && mouthX + y.tongueLen >= this.enemy.x + 8) {
         y.tongueLen = Math.max(8, this.enemy.x + 8 - mouthX);
         this.enemy.phase = 'caught';
@@ -626,7 +689,7 @@ export class StartScreenScene {
         y.state = 'retract';
       }
     } else if (y.state === 'retract') {
-      y.tongueLen -= 520 * dt;
+      y.tongueLen -= 480 * dt;
       if (this.enemy && this.enemy.phase === 'caught') {
         this.enemy.x = mouthX + y.tongueLen - 6;
         this.enemy.y = mouthY - this.enemy.h * 0.45;
@@ -638,8 +701,8 @@ export class StartScreenScene {
         y.gulpTimer = 0.68;
         this._spawnYoshiSparkles(mouthX + 6, mouthY - 8);
         this.popText = {
-          x: YOSHI_X + 44,
-          y: YOSHI_Y - 10,
+          x: this.yoshiX + 14 * sc,
+          y: this.yoshiY - 8,
           text: this.lang === 'de' ? 'MAMPF!' : 'NOM!',
           life: 0.85,
         };
@@ -647,11 +710,10 @@ export class StartScreenScene {
     } else if (y.state === 'gulp') {
       y.gulpTimer -= dt;
       const p = 1 - Math.max(0, y.gulpTimer) / 0.68;
-      y.hopOffset = Math.sin(p * Math.PI) * 14;
+      y.hopOffset = Math.sin(p * Math.PI) * (this.compact ? 10 : 14);
       if (y.gulpTimer <= 0) {
         y.hopOffset = 0;
         y.state = 'idle';
-        // Randomized wait (1.8s – 4.5s) before next anti-Mario character spawns!
         this.spawnTimer = 1.8 + Math.random() * 2.7;
       }
     }
@@ -659,69 +721,69 @@ export class StartScreenScene {
 
   _render() {
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, SCENE_W, SCENE_H);
+    const W = this.sceneW;
+    const H = this.sceneH;
+    const GY = this.groundY;
+    const sc = this.spriteScale;
+    ctx.clearRect(0, 0, W, H);
 
     // Classic NES Blue Sky
-    const grad = ctx.createLinearGradient(0, 0, 0, SCENE_H);
-    grad.addColorStop(0, '#4e8df7');
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, this.compact ? '#639dff' : '#4e8df7');
     grad.addColorStop(1, '#70a8ff');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, SCENE_W, SCENE_H);
+    ctx.fillRect(0, 0, W, H);
 
-    // Drifting clouds
     for (const cl of this.clouds) {
       drawCloud(ctx, Math.round(cl.x), Math.round(cl.y), cl.puffs);
     }
 
-    // Hills & Bushes
-    drawHill(ctx, 18, GROUND_Y, 170, 82);
-    drawHill(ctx, 590, GROUND_Y, 130, 60);
-    drawBush(ctx, 310, GROUND_Y, 3);
-    drawBush(ctx, 760, GROUND_Y, 2);
+    if (this.compact) {
+      drawHill(ctx, 6, GY, 110, 52);
+      drawHill(ctx, 250, GY, 90, 42);
+      drawBush(ctx, 160, GY, 2);
+    } else {
+      drawHill(ctx, 18, GY, 170, 82);
+      drawHill(ctx, 590, GY, 130, 60);
+      drawBush(ctx, 310, GY, 3);
+      drawBush(ctx, 760, GY, 2);
+    }
 
-    // Enemy rising from inside the pipe draws BEHIND pipe rim
     if (this.enemy && this.enemy.phase === 'pipe_rise') {
       this._drawEnemy(ctx, this.enemy);
     }
 
-    // Right-side Green Warp Pipe
-    drawPipe(ctx, PIPE_X, GROUND_Y, PIPE_H, 'overworld');
+    drawPipe(ctx, this.pipeX, GY, this.pipeH, 'overworld');
 
-    // Ground floor (2 rows of crisp brick/grass tiles)
-    for (let gx = 0; gx < SCENE_W + TILE; gx += TILE) {
-      drawGroundTile(ctx, gx, GROUND_Y, true, 'overworld');
-      drawGroundTile(ctx, gx, GROUND_Y + TILE, false, 'overworld');
+    for (let gx = 0; gx < W + TILE; gx += TILE) {
+      drawGroundTile(ctx, gx, GY, true, 'overworld');
+      drawGroundTile(ctx, gx, GY + TILE, false, 'overworld');
     }
 
-    // Classic Mario standing beside Yoshi (wears equipped Coin Shop skin!)
     const marioCheer = this.yoshi.state === 'gulp';
     const marioHop = marioCheer ? Math.round(this.yoshi.hopOffset * 0.7) : 0;
     drawPixelSprite(
       ctx,
-      MARIO_X,
-      MARIO_Y - marioHop,
+      this.marioX,
+      this.marioY - marioHop,
       marioCheer ? MARIO_CHEER : MARIO_STAND,
       getHeroSkinPalette(),
-      MARIO_SCALE,
+      sc,
       false
     );
 
-    // Yoshi's Close-Range Pink Tongue
     const y = this.yoshi;
-    const mouthX = YOSHI_X + 52;
-    const mouthY = YOSHI_Y + 29 - Math.round(y.hopOffset);
+    const mouthX = this.yoshiX + 17 * sc;
+    const mouthY = this.yoshiY + 9.5 * sc - Math.round(y.hopOffset);
     if (y.tongueLen > 0) {
       ctx.fillStyle = '#141420';
-      ctx.fillRect(mouthX, mouthY - 2, Math.round(y.tongueLen) + 6, 12);
+      ctx.fillRect(mouthX, mouthY - 2, Math.round(y.tongueLen) + 6, 10);
       ctx.fillStyle = '#f86c98';
-      ctx.fillRect(mouthX, mouthY, Math.round(y.tongueLen) + 4, 8);
+      ctx.fillRect(mouthX, mouthY, Math.round(y.tongueLen) + 4, 6);
       ctx.fillStyle = '#ffb8d0';
-      ctx.fillRect(mouthX, mouthY, Math.round(y.tongueLen) + 2, 3);
-      ctx.fillStyle = '#f86c98';
-      ctx.fillRect(mouthX + Math.round(y.tongueLen) + 2, mouthY - 2, 8, 12);
+      ctx.fillRect(mouthX, mouthY, Math.round(y.tongueLen) + 2, 2);
     }
 
-    // Iconic Green Yoshi
     const idleBob = y.state === 'idle' ? Math.round(Math.sin(this.animTime * 4) * 1.5) : 0;
     const yoshiFrame = y.state === 'extend' || y.state === 'retract'
       ? YOSHI_OPEN
@@ -730,28 +792,25 @@ export class StartScreenScene {
         : YOSHI_IDLE;
     drawPixelSprite(
       ctx,
-      YOSHI_X,
-      YOSHI_Y - Math.round(y.hopOffset) + idleBob,
+      this.yoshiX,
+      this.yoshiY - Math.round(y.hopOffset) + idleBob,
       yoshiFrame,
       getYoshiPalette(),
-      YOSHI_SCALE,
+      sc,
       false
     );
 
-    // Active enemy in front once clear of pipe
     if (this.enemy && this.enemy.phase !== 'pipe_rise') {
       this._drawEnemy(ctx, this.enemy);
     }
 
-    // Sparkles
     for (const sp of this.sparkles) {
       ctx.fillStyle = sp.color;
       ctx.fillRect(Math.round(sp.x), Math.round(sp.y), sp.size, sp.size);
     }
 
-    // Floating MAMPF! / NOM! text
     if (this.popText) {
-      ctx.font = 'bold 18px "Courier New", monospace';
+      ctx.font = `bold ${this.compact ? 14 : 18}px "Courier New", monospace`;
       ctx.textAlign = 'center';
       ctx.fillStyle = '#141420';
       ctx.fillText(this.popText.text, Math.round(this.popText.x) + 2, Math.round(this.popText.y) + 2);
@@ -763,6 +822,6 @@ export class StartScreenScene {
   _drawEnemy(ctx, enemy) {
     const spec = VILLAIN_SPRITES[enemy.type];
     const frameIdx = Math.floor(this.animTime * 7) % spec.frames.length;
-    drawPixelSprite(ctx, enemy.x, enemy.y, spec.frames[frameIdx], spec.palette, 3, false);
+    drawPixelSprite(ctx, enemy.x, enemy.y, spec.frames[frameIdx], spec.palette, this.spriteScale, false);
   }
 }
